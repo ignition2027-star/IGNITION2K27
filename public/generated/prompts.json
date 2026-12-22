@@ -1,0 +1,47 @@
+{
+  "mode": "Built-in image_gen",
+  "note": "All artwork generated independently. Original board used as visual reference only; no screenshot extraction. Campus is an illustration.",
+  "assets": [
+    {
+      "name": "logo",
+      "prompt": "Use case: logo-brand. Create a standalone wide horizontal IGNITION 2K27 tech fest logo, transparent background, approximate 4:1 composition. Exact main text IGNITION in angular red metallic letters with gold bevels, small cyan mechanical accents, the O a circular cyan glowing reactor. Two roaring mechanical lion heads flank the text symmetrically, red blade manes, gold faces, cyan eyes. Below center gold italic text 2K27 with slim gold accents on either side. Match the original user supplied board logo closely. Whole mark visible with margins. Generate fresh artwork, no crop from screenshot, no UI or extra text."
+    },
+    {
+      "name": "robo-rush",
+      "prompt": "Photorealistic landscape 3:2 website event image. A small student-built four wheeled robotics competition rover with bright yellow wheel hubs, black rubber tires, perforated silver metal chassis, blue Arduino electronics, wires and twin ultrasonic sensor eyes. Full robot visible on gray workshop floor, soft blurred industrial background and yellow-black safety stripe. Low three-quarter camera view. Match Robo Rush visual from original reference board. No text or borders. Newly generate, do not crop reference."
+    },
+    {
+      "name": "innovation-arena",
+      "prompt": "Photorealistic landscape 3:2 website event image, close up large interlocking machined steel gears, dark industrial background, silver polished bevels, dramatic cinematic soft rim lighting, shallow depth of field. Match Innovation Arena reference board style. No text no border. Generate fresh artwork."
+    },
+    {
+      "name": "skill-forge",
+      "prompt": "Photorealistic landscape 3:2 website event image. Close up gloved hands using an angle grinder on a metal workpiece in dark engineering workshop, brilliant orange sparks fanning left, moody dark blue and black tones. Match Skill Forge reference board style. No text or border. Generate fresh artwork."
+    },
+    {
+      "name": "game-grid",
+      "prompt": "Photorealistic landscape 3:2 website event artwork: one black modern gaming controller on dark tabletop, electric blue lighting from left and vivid red light from right, shallow depth of field, dramatic black background. Entire controller visible. Match gaming thumbnail in IGNITION reference. No text or border."
+    },
+    {
+      "name": "idea-pitch",
+      "prompt": "Photorealistic landscape 3:2 website event artwork: one warm glowing Edison lightbulb in center, golden filaments, subtle white chalk sketches of engineering ideas and inventions on dark charcoal background. Dramatic amber glow and black edges. Match idea pitch thumbnail in reference. No lettering, no border."
+    },
+    {
+      "name": "cineverse",
+      "prompt": "Photorealistic landscape 3:2 website event artwork: professional black mirrorless cinema camera, large glass lens facing right-front, on dark tabletop. Cinematic purple and crimson bokeh background, lens reflections, detailed textured camera body. Match Cineverse reference thumbnail. No readable logos, no text or border."
+    },
+    {
+      "name": "brain-battle",
+      "prompt": "Photorealistic landscape 3:2 website event artwork: elegant gold chess king prominently centered in foreground on dark chessboard, other golden and black chess pieces softly out of focus behind it, warm dramatic highlights, dark neutral backdrop. Match Brain Battle reference thumbnail. No text no border."
+    },
+    {
+      "name": "instant-thrills",
+      "prompt": "Photorealistic landscape 3:2 website event artwork: metallic black and polished silver analog stopwatch tilted slightly clockwise with red accents and red second hand, dramatic warm red rim light, black background, macro detail. Match Instant Thrills reference thumbnail. Full stopwatch visible, no border, no extra text."
+    },
+    {
+      "name": "campus",
+      "prompt": "Generate a landscape 3:2 architectural illustration closely matching campus visual in original IGNITION reference: cream sandstone modern Indian engineering college three-storey facade, central taller rectangular entrance tower with blue letters ANITS, blue glass windows, landscaped green lawn, palm trees and clipped hedges, bright blue sky with white clouds. Natural daytime architectural visualization. Entire facade visible. Standalone fresh artwork, no UI or screenshot crop."
+    }
+  ],
+  "lion": "Standalone transparent roaring mechanical lion head facing left, red blade mane, gold and black armor, cyan eye, no text. Match supplied IGNITION reference closely; generate fresh, do not crop."
+}

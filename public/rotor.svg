@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-400 -400 800 800" fill="none">
+ <defs>
+  <linearGradient id="rim" x2="1" y2="1"><stop stop-color="#ffb743"/><stop offset=".4" stop-color="#ff4a20"/><stop offset=".72" stop-color="#e32632"/><stop offset="1" stop-color="#ffc774"/></linearGradient>
+  <path id="mark" d="M0-365v24m0 8v5M-11-353h22" stroke="#ffbf62" stroke-width="2"/>
+ </defs>
+ <g stroke="url(#rim)">
+  <circle r="339" stroke-width="1.4"/>
+  <circle r="324" stroke-width="13" stroke-dasharray="1.6 5.47"/>
+  <circle r="306" stroke-width="3" stroke-dasharray="230 15 30 26 23 157"/>
+  <circle r="296" stroke-opacity=".55"/>
+  <circle r="280" stroke-width="12" stroke-dasharray="86 207" opacity=".33"/>
+  <circle r="370" stroke-dasharray="2 12"/>
+  <path d="M-400 0H400M0-400V400M-280-280l560 560m0-560L-280 280" opacity=".18"/>
+ </g>
+ <use href="#mark"/><use href="#mark" transform="rotate(90)"/><use href="#mark" transform="rotate(180)"/><use href="#mark" transform="rotate(270)"/>
+</svg>

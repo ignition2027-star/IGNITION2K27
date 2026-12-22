@@ -1,0 +1,3 @@
+Tool: built-in image_gen
+Applied to each of the three original supplied logo files.
+Prompt: Remove only the black background and make it genuinely transparent with alpha. Preserve the original artwork, lettering, colors, metallic details, highlights, shapes and proportions. Do not redesign, retype or add anything. Keep black details inside the logo. Clean anti-aliased edges with no black halo. Fit the full logo in a tight horizontal canvas with a small clear margin, removing excess empty padding without cutting artwork.

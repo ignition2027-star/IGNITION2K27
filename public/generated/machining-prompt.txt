@@ -1,0 +1,2 @@
+Built-in image_gen prompt for machining.png:
+Generate standalone photorealistic wide landscape 16:9 website artwork matching the manufacturing image in the mechanical festival reference. Close view of a vertical CNC milling machine spindle cutting a silver rectangular metal workpiece, fine scattered metal chips, black steel machine body, red machine panel in upper right, dark industrial workshop background and subtle golden highlights. Spindle centered, workpiece in bottom half. No text no logos no frames. Fresh generated art, no screenshot crops.
