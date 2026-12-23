@@ -71,7 +71,7 @@ export const categories = [
   return {
     id,
     name,
-    image: "/generated/" + id + ".png",
+    image: "/generated/" + id + ".webp",
     description: [
       "Showcase a working prototype.",
       "Put workshop skills to the test.",
@@ -165,7 +165,7 @@ export const notices: Notice[] = [
 export const settings = {
   name: "IGNITION 2K27",
   email: "ignition.mech@anits.edu.in",
-  logo: "/branding/ignition-crimson-transparent.png",
+  logo: "/branding/ignition-crimson-transparent.webp",
   closed: false,
   alerts: true,
 };

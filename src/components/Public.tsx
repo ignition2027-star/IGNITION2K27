@@ -2,27 +2,11 @@ import { useEffect, useState } from "react";
 import { CalendarDays, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { A, Filter, Form, empty, options } from "./ui";
+import { A, Filter, Form, Empty } from "./ui";
 import { useFest } from "../stores/festival";
-import type { Contest, Model } from "../data/demo";
-export function available(e: Contest, m: Model) {
-  return (
-    !m.settings.closed &&
-    !e.closed &&
-    !e.hidden &&
-    !m.categories.find((c) => c.id === e.category)?.hidden &&
-    (!e.deadline || Date.parse(e.deadline) > Date.now()) &&
-    remaining(e, m) >= (e.size > 1 ? 2 : 1)
-  );
-}
-export function remaining(e: Contest, m: Model) {
-  return (
-    e.limit -
-    m.entries
-      .filter((r) => r.event === e.id && r.paid && r.status !== "Cancelled")
-      .reduce((n, r) => n + 1 + r.members.length, 0)
-  );
-}
+import type { Contest } from "../data/demo";
+import { available } from "./availability";
+import { options } from "./formUtils";
 function Clock() {
   const [now, tick] = useState(Date.now);
   useEffect(() => {
@@ -148,7 +132,12 @@ export function Public({ path }: { path: string }) {
           <A to="about">Read more</A>
         )}
       </div>
-      <img src="/generated/machining.png" alt="CNC milling illustration" />
+      <img
+        loading="lazy"
+        decoding="async"
+        src="/generated/machining.webp"
+        alt="CNC milling illustration"
+      />
     </section>
   );
   if (path === "contact")
@@ -202,18 +191,21 @@ export function Public({ path }: { path: string }) {
         </div>
         {events
           .filter((x) => x.day === day && (!cat || x.category === cat))
-          .sort((a, b) => (a.time || "99").localeCompare(b.time || "99")).length
-          ? events
-              .filter((x) => x.day === day && (!cat || x.category === cat))
-              .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
-              .map((x) => (
-                <Link className="line" href={"/events/" + x.id} key={x.id}>
-                  <b>{x.time || "Time TBA"}</b>
-                  <h3>{x.name}</h3>
-                  {x.venue || "Venue TBA"} <span>View event →</span>
-                </Link>
-              ))
-          : empty}
+          .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
+          .length ? (
+          events
+            .filter((x) => x.day === day && (!cat || x.category === cat))
+            .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
+            .map((x) => (
+              <Link className="line" href={"/events/" + x.id} key={x.id}>
+                <b>{x.time || "Time TBA"}</b>
+                <h3>{x.name}</h3>
+                {x.venue || "Venue TBA"} <span>View event →</span>
+              </Link>
+            ))
+        ) : (
+          <Empty />
+        )}
       </section>
     );
   if (e)
@@ -331,16 +323,16 @@ export function Public({ path }: { path: string }) {
                   <span>REGISTER NOW</span>
                   <ChevronRight size={19} aria-hidden="true" />
                 </button>
-                <a className="explore-link" href="/events">
+                <Link className="explore-link" href="/events">
                   <span>EXPLORE EVENTS</span>
                   <span aria-hidden="true">⟶</span>
-                </a>
+                </Link>
               </div>
             </div>
             <div className="mascot-stage">
               <div className="technical-grid" />
               <img
-                src="/generated/lion.png"
+                src="/generated/lion.webp"
                 className="art lion"
                 fetchPriority="high"
                 alt="Red and gold mechanical lion mascot"
@@ -351,7 +343,7 @@ export function Public({ path }: { path: string }) {
                 <span>FESTIVAL STARTS IN</span>
                 <Clock />
               </div>
-              <a
+              <Link
                 href="/about"
                 className="hero-organizer"
                 aria-label="About ANITS and Pragnotsav"
@@ -359,10 +351,10 @@ export function Public({ path }: { path: string }) {
                 <span>UNDER</span>
                 <img
                   className="pragnotsav-logo"
-                  src="/branding/pragnotsav-transparent.png"
+                  src="/branding/pragnotsav-transparent.webp"
                   alt="Pragnotsav — Celebrating Knowledge"
                 />
-              </a>
+              </Link>
             </div>
           </section>
 
@@ -408,7 +400,7 @@ export function Public({ path }: { path: string }) {
           {cards.slice(0, home ? 4 : undefined).map((x) => (
             <article key={x.id}>
               <Link href={"/events/" + x.id}>
-                <img src={x.image} alt="" />
+                <img loading="lazy" decoding="async" src={x.image} alt="" />
                 <h3>{x.name}</h3>
                 <p>{x.description}</p>
                 <b>
@@ -437,13 +429,15 @@ export function Public({ path }: { path: string }) {
             </article>
           ))}
         </div>
-        {!cards.length && empty}
+        {!cards.length && <Empty />}
         {path === "register" && (
           <div className="basket">
-            Selected ·{" "}
-            {m.cart
-              .map((i) => events.find((x) => x.id === i)?.name)
-              .join(", ") || "None"}{" "}
+            <span aria-live="polite">
+              Selected ·{" "}
+              {m.cart
+                .map((i) => events.find((x) => x.id === i)?.name)
+                .join(", ") || "None"}{" "}
+            </span>
             {!!m.cart.length && <A to="checkout">Continue →</A>}
           </div>
         )}

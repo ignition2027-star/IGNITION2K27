@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useInView } from '../hooks/useInView';
-import { Plus, Minus, HelpCircle, Mail } from 'lucide-react';
+import { Plus, Minus, HelpCircle } from 'lucide-react';
 import { FAQS, EVENT_CONFIG } from '../data/eventData';
 
 export const FAQAccordion: React.FC = () => {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useFest } from "../stores/festival";
 import { A, Form, person } from "./ui";
-import { available, remaining } from "./Public";
+import { available, remaining } from "./availability";
 import { CheckCircle } from "lucide-react";
 export function Checkout() {
   const { m, update } = useFest(),

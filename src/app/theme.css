@@ -230,7 +230,7 @@ aside a {
 .ticket {
   background:
     linear-gradient(105deg, #080808 40%, #08080888),
-    url("/generated/lion.png") right center/contain no-repeat;
+    url("/generated/lion.webp") right center/contain no-repeat;
   border: 1px solid #d4a345;
 }
 .ticket:after {
@@ -276,11 +276,27 @@ footer {
   height: 60vh;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main > section + section {
-    animation: rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 25%;
+  main > section:first-child {
+    animation: enter-page 220ms ease-out;
   }
+  @keyframes enter-page {
+    from {
+      opacity: 0.65;
+      transform: translateY(6px);
+    }
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main > section + section {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 25%;
+    }
+  }
+}
+.progress span {
+  animation-duration: 700ms;
 }
 @keyframes rise {
   from {
@@ -708,6 +724,9 @@ main .tiles article:has(img) {
     height: clamp(215px, 34svh, 350px);
   }
   .hero .hero-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     height: auto;
     gap: 14px;
     padding: 16px 0;
@@ -720,12 +739,104 @@ main .tiles article:has(img) {
   }
   .hero-meta .clock div {
     padding: 0;
-    font-size: 9px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
   .hero-meta .clock b {
     font-size: 30px;
   }
   .hero-organizer .pragnotsav-logo {
     width: 130px;
+  }
+}
+@media (max-width: 1050px) {
+  header .menu {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  header nav.expanded {
+    max-height: calc(100dvh - 80px);
+    overscroll-behavior: contain;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  header nav.expanded > a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}
+@media (max-width: 700px) {
+  html {
+    scroll-padding-top: 76px;
+  }
+  main :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+    min-height: 44px;
+  }
+  main :is(.button, button, summary),
+  aside a {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  .split > *,
+  .tools > *,
+  .line > *,
+  .fields > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero .mascot-stage {
+    margin-block: 10px;
+  }
+  .hero .starts {
+    width: 100%;
+  }
+  .hero .hero-organizer {
+    justify-content: center;
+  }
+  .basket {
+    gap: 8px;
+    padding: 10px 8px max(10px, env(safe-area-inset-bottom));
+    font-size: 14px;
+    z-index: 5;
+  }
+  .basket > span {
+    flex: 1;
+    min-width: 0;
+    max-height: 4.5em;
+    overflow: auto;
+  }
+  .basket .button {
+    padding-inline: 14px;
+  }
+  .tiles article button {
+    display: block;
+    margin-top: 12px;
+  }
+  .tiles article,
+  .tiles article img {
+    transition: none;
+  }
+  .tiles article:hover,
+  .tiles article:hover img {
+    transform: none;
+  }
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .technical-grid::after,
+  .loader > svg {
+    animation: none;
   }
 }

@@ -10,18 +10,9 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useFest } from "../stores/festival";
-import {
-  Form,
-  A,
-  Filter,
-  options,
-  empty,
-  person,
-  Pass,
-  download,
-  type Fields,
-} from "./ui";
-import type { Entry, Model } from "../data/demo";
+import { Form, A, Filter, Empty, person, Pass } from "./ui";
+import { download, options } from "./formUtils";
+import type { Entry } from "../data/demo";
 const names = {
   student: "dashboard events teams payments pass certificates profile",
   admin:
@@ -150,7 +141,6 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
     [note, N] = useState(""),
     [reverse, R] = useState(false),
     [image, I] = useState(""),
-    [preview, V] = useState(""),
     [scan, S] = useState("");
   const video = useRef<HTMLVideoElement>(null);
   if (student ? !m.user : admin ? !m.admin : !crew)
@@ -639,7 +629,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 Preview publication
               </button>
             )}
-            {!rows.length && empty}
+            {!rows.length && <Empty />}
             {rows.slice(page * 8, page * 8 + 8).map((r) => {
               const e = event(r);
               if (view === "pass")

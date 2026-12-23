@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import Link from "next/link";
 import { toPng } from "html-to-image";
@@ -7,7 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import type { Entry } from "../data/demo";
 import { useFest } from "../stores/festival";
 export const person = "name,email,mobile,college,branch,year";
-export const labels: Record<string, string> = {
+const labels: Record<string, string> = {
   name: "Name",
   mobile: "Mobile number",
   college: "College / institution",
@@ -44,10 +44,15 @@ export function Form({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<Fields>({ defaultValues: defaults as Fields });
+  const password = useWatch({
+    control,
+    name: "password",
+    disabled: !fields.includes("confirm"),
+  });
   const [show, toggle] = useState(false);
   return (
     <form
@@ -148,7 +153,7 @@ export function Form({
                   <meter
                     aria-label="Password strength"
                     max={14}
-                    value={watch("password")?.length || 0}
+                    value={password?.length || 0}
                   />
                 )}
               </>
@@ -163,15 +168,7 @@ export function Form({
     </form>
   );
 }
-export function download(name: string, content: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([content], { type: "text/plain;charset=utf-8" }),
-  );
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
+
 export function Pass({ r, cert = false }: { r: Entry; cert?: boolean }) {
   const { m } = useFest(),
     e = m.events.find((x) => x.id === r.event);
@@ -224,8 +221,8 @@ export const A = ({
     {children}
   </Link>
 );
-export const empty = <p role="status">No matching records yet.</p>;
-export const options = (names: string[]) => names.map((n) => [n, n]);
+export const Empty = () => <p role="status">No matching records yet.</p>;
+
 export function Filter({
   values,
   set,

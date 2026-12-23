@@ -3,52 +3,64 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Menu, X, Settings } from "lucide-react";
-import gsap from "gsap";
+import dynamic from "next/dynamic";
 import { useFest } from "../stores/festival";
 import { mock } from "../services";
-import { Desk, Auth } from "../components/Desk";
-import { Checkout } from "../components/Checkout";
 import { Public } from "../components/Public";
+
+const loading = () => (
+  <section className="skeleton" role="status">
+    Loading…
+  </section>
+);
+const Desk = dynamic(
+  () => import("../components/Desk").then((mod) => mod.Desk),
+  { loading },
+);
+const Auth = dynamic(
+  () => import("../components/Desk").then((mod) => mod.Auth),
+  { loading },
+);
+const Checkout = dynamic(
+  () => import("../components/Checkout").then((mod) => mod.Checkout),
+  { loading },
+);
+
 export default function Site() {
-  const path = usePathname().slice(1) || "home",
-    [role, tab] = path.split("/");
-  const { m, update } = useFest(),
-    [ready, set] = useState(false),
-    [menu, M] = useState(false),
-    [splash, S] = useState(false);
+  const path = usePathname().slice(1) || "home";
+  return <PageContent key={path} path={path} />;
+}
+
+function skipIntro() {
+  useFest.setState({ splash: false });
+}
+
+function PageContent({ path }: { path: string }) {
+  const [role, tab] = path.split("/");
+  const { m, ready, splash } = useFest(),
+    [menu, M] = useState(false);
   useEffect(() => {
+    if (useFest.getState().ready) return;
     try {
-      update(mock.load());
-      S(
-        location.pathname === "/" &&
+      useFest.setState({
+        m: mock.load(),
+        ready: true,
+        splash:
+          location.pathname === "/" &&
           !sessionStorage.seen &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches,
-      );
+      });
       sessionStorage.seen = "1";
-    } catch {}
-    set(true);
-    const t = setTimeout(() => S(false), 1500);
-    return () => clearTimeout(t);
+    } catch {
+      useFest.setState({ ready: true });
+    }
   }, []);
   useEffect(() => {
-    M(false);
-    if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches)
-      return;
-    const ctx = gsap.context(() => {
-      gsap.from("main section:first-child", {
-        opacity: 0,
-        y: 10,
-        duration: 0.35,
-      });
-      if (document.querySelector(".hero-brand-title,.loading-emblem,progress"))
-        gsap.from(".hero-brand-title,.loading-emblem,progress", {
-          scale: 0.94,
-          opacity: 0,
-          duration: 0.55,
-        });
-    });
-    return () => ctx.revert();
-  }, [path, ready, splash]);
+    if (!splash) return;
+    const t = setTimeout(skipIntro, 750);
+    return () => clearTimeout(t);
+  }, [splash]);
+
   const links = [
     "home",
     "events",
@@ -69,6 +81,7 @@ export default function Site() {
   if (splash)
     return (
       <main>
+        <link rel="preload" as="image" href="/generated/lion.webp" />
         <section className="loader">
           <Settings size={180} />
           <div className="loader-partners">
@@ -76,7 +89,7 @@ export default function Site() {
             <span />
             <img
               className="pragnotsav-logo"
-              src="/branding/pragnotsav-transparent.png"
+              src="/branding/pragnotsav-transparent.webp"
               alt="Pragnotsav"
             />
           </div>
@@ -89,17 +102,21 @@ export default function Site() {
           <div className="progress">
             <span />
           </div>
-          <button onClick={() => S(false)}>Skip intro</button>
+          <button onClick={skipIntro}>Skip intro</button>
         </section>
       </main>
     );
   return (
     <>
-      <header>
-        <Link href="/" className="brand">
+      <header
+        onKeyDown={(event) => {
+          if (event.key === "Escape") M(false);
+        }}
+      >
+        <Link href="/" className="brand" onClick={() => M(false)}>
           <img
             className="nav-emblem"
-            src="/branding/ignition-mechanical-transparent.png"
+            src="/branding/ignition-mechanical-transparent.webp"
             alt="Ignition home"
           />
         </Link>
@@ -124,7 +141,7 @@ export default function Site() {
       <div className="demo">
         DEMO · Fictional events, fees and accounts. Use sample details only.
       </div>
-      <main key={path}>
+      <main>
         {role === "admin" || role === "student" || role === "coordinator" ? (
           <Desk role={role} tab={tab} />
         ) : role === "auth" ? (
@@ -145,7 +162,7 @@ export default function Site() {
         <img width="145" src={m.settings.logo} alt={m.settings.name} />
         <img
           width="130"
-          src="/branding/pragnotsav-transparent.png"
+          src="/branding/pragnotsav-transparent.webp"
           alt="Pragnotsav"
         />
         {links}

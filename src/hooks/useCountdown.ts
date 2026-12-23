@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 interface CountdownResult {
   days: number;
@@ -10,7 +10,7 @@ interface CountdownResult {
 }
 
 export function useCountdown(targetDate: Date, endDate?: Date): CountdownResult {
-  const calculateTimeLeft = (): CountdownResult => {
+  const calculateTimeLeft = useCallback((): CountdownResult => {
     const now = new Date().getTime();
     const target = targetDate.getTime();
     const end = endDate?.getTime();
@@ -31,16 +31,16 @@ export function useCountdown(targetDate: Date, endDate?: Date): CountdownResult 
       isLive: false,
       isOver: false,
     };
-  };
+  }, [targetDate, endDate]);
 
-  const [timeLeft, setTimeLeft] = useState<CountdownResult>(calculateTimeLeft());
+  const [timeLeft, setTimeLeft] = useState<CountdownResult>(calculateTimeLeft);
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft(calculateTimeLeft());
     }, 1000);
     return () => clearInterval(timer);
-  }, [targetDate, endDate]);
+  }, [calculateTimeLeft]);
 
   return timeLeft;
 }

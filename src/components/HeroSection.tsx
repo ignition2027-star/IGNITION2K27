@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, MapPin, Users, ArrowRight, Flame, Sparkles, Lightbulb } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, ArrowRight, Lightbulb } from 'lucide-react';
 import { useCountdown } from '../hooks/useCountdown';
 import { EVENT_CONFIG } from '../data/eventData';
 

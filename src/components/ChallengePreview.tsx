@@ -5,7 +5,7 @@ import { Code, Cpu, ExternalLink, Filter } from 'lucide-react';
 import { CHALLENGE_PREVIEWS, THEMES } from '../data/eventData';
 
 export const ChallengePreview: React.FC = () => {
-  const { ref, inView } = useInView(0.08);
+  const { ref } = useInView(0.08);
   const [filter, setFilter] = useState<'ALL' | 'Software' | 'Hardware'>('ALL');
 
   const filteredChallenges = CHALLENGE_PREVIEWS.filter((item) => {

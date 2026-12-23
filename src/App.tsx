@@ -23,7 +23,7 @@ async function request(action:string,fields:object={}){
  if(action==='edit'||action==='status')setNotice('Changes saved.')
  }catch{setError('Festival server unavailable. Please retry.')}finally{setBusy(false)}
 }
-useEffect(()=>{void request('view')},[page])
+useEffect(()=>{const timer=setTimeout(()=>void request('view'),0);return()=>clearTimeout(timer)},[page])
 const filtered=rows?.filter(r=>(filter==='All'||r.status===filter)&&[r.id,r.email,r.name,r.college,events[r.event][0]].join(' ').toLowerCase().includes(search.toLowerCase()))??[]
 function exportList(){
  const csv=[['ID','Name','Email','College','Event','Status'],...filtered.map(r=>[r.id,r.name,r.email,r.college,events[r.event][0],r.status])].map(line=>line.map(v=>'"'+v.replace(/^([\s=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')

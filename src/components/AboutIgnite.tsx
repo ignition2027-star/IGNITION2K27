@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useInView } from '../hooks/useInView';
-import { Lightbulb, Wrench, Rocket, Compass, Terminal, CheckCircle } from 'lucide-react';
+import { Lightbulb, Wrench, Rocket, CheckCircle } from 'lucide-react';
 
 export const AboutIgnite: React.FC = () => {
   const { ref, inView } = useInView(0.12);
