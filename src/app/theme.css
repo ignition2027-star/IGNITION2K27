@@ -272,8 +272,8 @@ footer {
   }
 }
 .skeleton {
-  background: linear-gradient(100deg, #111, #252525, #111);
-  height: 60vh;
+  color: #ffda91;
+  text-align: center;
 }
 @media (prefers-reduced-motion: no-preference) {
   main > section:first-child {

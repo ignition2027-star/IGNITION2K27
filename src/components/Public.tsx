@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, ChevronRight } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { A, Filter, Form, Empty } from "./ui";
 import { useFest } from "../stores/festival";
@@ -8,6 +8,7 @@ import type { Contest } from "../data/demo";
 import { available } from "./availability";
 import { options } from "./formUtils";
 function Clock() {
+  const ready = useFest((state) => state.ready);
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     const id = setInterval(() => tick(Date.now()), 1000);
@@ -22,10 +23,12 @@ function Clock() {
       {["Days", "Hours", "Minutes", "Seconds"].map((s, i) => (
         <div key={s}>
           <b>
-            {String(
-              Math.floor(t / [86400, 3600, 60, 1][i]) %
-                [Infinity, 24, 60, 60][i],
-            ).padStart(2, "0")}
+            {ready
+              ? String(
+                  Math.floor(t / [86400, 3600, 60, 1][i]) %
+                    [Infinity, 24, 60, 60][i],
+                ).padStart(2, "0")
+              : "––"}
           </b>
           {s}
         </div>
@@ -36,6 +39,7 @@ function Clock() {
 export function Public({ path }: { path: string }) {
   const { m, update } = useFest(),
     router = useRouter();
+  const searchParams = useSearchParams();
   const [query, Q] = useState(""),
     [cat, C] = useState(""),
     [day, D] = useState("07"),
@@ -158,9 +162,10 @@ export function Public({ path }: { path: string }) {
             <Form
               fields="name,email,message"
               defaults={{
-                message: location.search.includes("sponsorship")
-                  ? "Sponsorship enquiry: "
-                  : "",
+                message:
+                  searchParams.get("subject") === "sponsorship"
+                    ? "Sponsorship enquiry: "
+                    : "",
               }}
               submit="Send demo enquiry"
               save={() => F(true)}
