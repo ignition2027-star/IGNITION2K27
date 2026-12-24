@@ -9,129 +9,88 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { useFest } from "../stores/festival";
-import { Form, A, Filter, Empty, person, Pass } from "./ui";
+import { db, save, useFest } from "../stores/festival";
+import { Form, A, Filter, Empty, Pass } from "./ui";
 import { download, options } from "./formUtils";
 import type { Entry } from "../data/demo";
 const names = {
-  student: "dashboard events teams payments pass certificates profile",
   admin:
-    "overview events categories registrations participants teams payments coordinators announcements certificates reports settings",
-  coordinator: "overview scanner attendance results",
+    "overview events categories registrations participants teams payments coordinators announcements certificates pass reports scanner attendance results settings",
 };
 export function Auth({ page }: { page: string }) {
-  const { m, update } = useFest(),
-    router = useRouter(),
+  const router = useRouter(),
+    { m } = useFest(),
     [note, N] = useState("");
-  const student = !["admin", "coordinator"].includes(page),
-    reset = page === "reset",
-    forgot = page === "forgot",
-    signup = page === "signup";
-  const email =
-    page === "admin"
-      ? "admin@example.test"
-      : page === "coordinator"
-        ? m.staff[0]?.email
-        : localStorage.getItem("demoEmail") || m.profile.email;
+  const reset = page === "reset",
+    forgot = page === "forgot";
   return (
     <section className="split">
       <div>
         <img width="330" src={m.settings.logo} alt="IGNITION" />
         <h1 className="title">
-          {student ? "Student" : page}{" "}
-          {signup
-            ? "Sign up"
+          {reset
+            ? "Reset password"
             : forgot
-              ? "Forgot password"
-              : reset
-                ? "Reset password"
-                : "Login"}
+              ? "Recover admin account"
+              : "Admin login"}
         </h1>
-        <p>Demo only · Use fictional details. No password is stored.</p>
-        <p>{email} / ignition27</p>
-        {student && (
-          <>
-            <Link href="/auth/login">Login</Link> ·{" "}
-            <Link href="/auth/signup">Sign up</Link> ·{" "}
-            <Link href="/auth/forgot">Forgot password</Link>
-          </>
-        )}
+        <Link href="/register">Register without an account</Link>
       </div>
       <div>
         <Form
           key={page}
           fields={
-            signup
-              ? person + ",password,confirm,terms"
-              : reset
-                ? "password,confirm"
-                : forgot
-                  ? "email"
-                  : "email,password,remember"
+            forgot ? "email" : reset ? "password,confirm" : "email,password"
           }
-          defaults={signup || reset ? {} : { email }}
           submit={
-            forgot
-              ? "Send reset link"
-              : reset
-                ? "Reset password"
-                : signup
-                  ? "Sign up"
-                  : "Login"
+            forgot ? "Send reset link" : reset ? "Update password" : "Sign in"
           }
           save={async (v) => {
-            await new Promise((resolve) => setTimeout(resolve, 250));
-            if (forgot) return N("Demo link ready. No email sent.");
-            if (reset) return N("Password reset simulated.");
-            if (!signup && v.password !== "ignition27")
-              return N("Access denied. Use the demo credentials.");
-            if (!student) {
-              const crew = m.staff.find(
-                (s) => s.email === v.email && !s.inactive,
-              );
-              if (page === "admin" ? v.email !== email : !crew)
-                return N("Access denied");
-              update(page === "admin" ? { admin: true } : { crew: crew!.id });
-              router.push("/" + page);
-              return;
+            if (!db) return N("Admin login is disabled in local preview.");
+            try {
+              if (forgot) {
+                const { error } = await db.auth.resetPasswordForEmail(v.email, {
+                  redirectTo: location.origin + "/auth/reset",
+                });
+                return N(error?.message || "If eligible, check your inbox.");
+              }
+              if (reset) {
+                if (!m.admin) return N("Use your admin recovery link.");
+                const { error } = await db.auth.updateUser({
+                  password: v.password,
+                });
+                if (error) return N(error.message);
+              } else {
+                const { data, error } = await db.auth.signInWithPassword({
+                  email: v.email,
+                  password: v.password,
+                });
+                if (error) return N("Unable to sign in.");
+                if (data.user.app_metadata.ignite_role !== "admin") {
+                  await db.auth.signOut({ scope: "local" });
+                  return N("Admin access required.");
+                }
+              }
+              router.replace("/admin");
+            } catch {
+              N("Unable to connect. Please retry.");
             }
-            if (
-              !signup &&
-              v.email !== m.profile.email &&
-              v.email !== "student@example.test"
-            )
-              return N("Use the demo account or sign up first.");
-            if (v.remember) localStorage.setItem("demoEmail", v.email);
-            else localStorage.removeItem("demoEmail");
-            update({
-              user: v.email,
-              profile: signup
-                ? {
-                    name: v.name,
-                    email: v.email,
-                    college: v.college,
-                    branch: v.branch,
-                    year: v.year,
-                    mobile: v.mobile,
-                  }
-                : { ...m.profile, email: v.email },
-            });
-            router.push("/student");
           }}
         />
         <p role="status">{note}</p>
-        {note && forgot && <A to="auth/reset">Open demo link</A>}
-        {note && reset && <A to="auth/login">Login</A>}
+        {forgot || reset ? (
+          <Link href="/admin">Admin login</Link>
+        ) : (
+          <Link href="/auth/forgot">Forgot password</Link>
+        )}
       </div>
     </section>
   );
 }
 export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
-  const { m, update } = useFest(),
+  const { m } = useFest(),
     router = useRouter();
-  const student = role === "student",
-    admin = role === "admin",
-    crew = m.staff.find((x) => x.id === m.crew && !x.inactive);
+  const admin = m.admin;
   const [q, Q] = useState(""),
     [filter, F] = useState(""),
     [college, C] = useState(""),
@@ -143,29 +102,26 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
     [image, I] = useState(""),
     [scan, S] = useState("");
   const video = useRef<HTMLVideoElement>(null);
-  if (student ? !m.user : admin ? !m.admin : !crew)
-    return <Auth page={student ? "login" : role} />;
-  const links = names[role].split(" "),
-    view = tab || links[0];
-  const events = m.events.filter(
-    (e) => admin || student || crew?.event === e.id,
-  );
+  if (!admin) return <Auth page="login" />;
+  const links = names.admin.split(" "),
+    view = links.includes(tab) ? tab : "overview",
+    events = m.events,
+    all = m.entries;
   const event = (r: Entry) => events.find((e) => e.id === r.event);
-  const all = m.entries.filter((r) =>
-    student ? r.email === m.user : admin || r.event === crew?.event,
-  );
   const opt = events.map((e) => [e.id, e.name]);
-  function change(r: Entry, patch: Partial<Entry>) {
-    update({
-      entries: m.entries.map((x) => (x.id === r.id ? { ...x, ...patch } : x)),
-    });
-    N("Demo record updated");
+  async function change(r: Entry, patch: Partial<Entry>) {
+    if (
+      await save({
+        entries: m.entries.map((x) => (x.id === r.id ? { ...x, ...patch } : x)),
+      })
+    )
+      N("Registration updated");
   }
   const rows = all.filter(
     (r) =>
       (!filter || r.event === filter) &&
       (!college || college === r.college) &&
-      (!pay || pay === (r.paid ? "Paid" : "Failed")) &&
+      (!pay || pay === (r.paid ? "Paid" : "Unpaid")) &&
       (view !== "teams" || r.team) &&
       JSON.stringify([r, event(r)?.name])
         .toLowerCase()
@@ -176,12 +132,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
     rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
   const metrics = [
     ["Registrations", all.length],
-    [
-      "Events",
-      student
-        ? new Set(all.filter((r) => r.paid).map((r) => r.event)).size
-        : events.length,
-    ],
+    ["Events", events.length],
     ["Colleges", new Set(all.map((r) => r.college)).size],
     ["Paid", "₹" + all.reduce((s, r) => s + (r.paid ? r.amount : 0), 0)],
     ["Checked in", all.filter((r) => r.attendance).length],
@@ -201,8 +152,8 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
     admin && ["events", "categories", "staff", "notices"].includes(collection);
   const records = manage ? m[collection] : [];
   const current = records.find((x) => x.id === edit);
-  function put(list: object[]) {
-    update({ [collection]: list });
+  async function put(list: object[]) {
+    if (!(await save({ [collection]: list }))) return;
     E("");
     I("");
     N("Saved");
@@ -211,7 +162,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
   const active = found?.paid && found.status === "Confirmed";
   const exportCSV = () =>
     download(
-      "demo.csv",
+      "registrations.csv",
       [
         [
           "ID",
@@ -235,7 +186,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
           event(r)?.name || "",
           r.team,
           String(r.amount),
-          r.paid ? "Paid" : "Failed",
+          r.paid ? "Paid" : "Unpaid",
           r.order,
           r.date,
           r.status,
@@ -268,10 +219,9 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
           </Link>
         ))}
         <button
-          onClick={() => {
-            update(
-              student ? { user: "" } : admin ? { admin: false } : { crew: "" },
-            );
+          onClick={async () => {
+            const result = await db?.auth.signOut({ scope: "local" });
+            if (result?.error) return N(result.error.message);
             router.push("/");
           }}
         >
@@ -279,9 +229,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
         </button>
       </aside>
       <div className="work">
-        <h1 className="title">
-          {student && overview ? "Welcome, " + m.profile.name : view}
-        </h1>
+        <h1 className="title">{view}</h1>
         {overview && (
           <>
             <div className="metrics">
@@ -321,34 +269,6 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                   </article>
                 );
               })}
-            {student && (
-              <>
-                <A to="register">Add events</A>{" "}
-                <A to="student/pass">Digital pass</A>
-                {m.settings.alerts &&
-                  m.notices
-                    .filter(
-                      (n) =>
-                        !n.hidden &&
-                        (!n.event || all.some((r) => r.event === n.event)),
-                    )
-                    .map((n) => (
-                      <article key={n.id}>
-                        <h3>{n.name}</h3>
-                        {n.description}
-                      </article>
-                    ))}
-              </>
-            )}
-            {!admin &&
-              events
-                .filter((e) => !student || all.some((r) => r.event === e.id))
-                .map((e) => (
-                  <p key={e.id}>
-                    {e.name} · {e.day} Jan · {e.time || "Time TBA"} ·{" "}
-                    {e.venue || "Venue TBA"}
-                  </p>
-                ))}
             <h2>Recent registrations & activity</h2>
           </>
         )}
@@ -381,19 +301,20 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 {image && <img width="150" src={image} alt="Preview" />}
                 <Form
                   key={edit}
-                  defaults={current || { fee: 100, size: 1, limit: 100 }}
+                  defaults={
+                    current || { fee: 0, feeLabel: "Free", size: 1, limit: 100 }
+                  }
                   fields={
                     collection === "events"
-                      ? "name,category,image,description,rules,fee,size,limit,deadline,day,time,venue,hidden,closed"
+                      ? "name,category,image,description,rules,fee,feeLabel,size,limit,deadline,day,time,venue,hidden,closed"
                       : collection === "categories"
                         ? "name,image,description,hidden"
                         : collection === "staff"
-                          ? "name,email,event,role,results,inactive"
+                          ? "name,email,event,role,inactive"
                           : "name,description,event,hidden"
                   }
                   options={{
                     category: m.categories.map((c) => [c.id, c.name]),
-                    day: options(["07", "08"]),
                     role: options(["Student", "Faculty"]),
                     event:
                       collection === "notices"
@@ -414,7 +335,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                       )
                     )
                       return;
-                    if (+v.size > +v.limit)
+                    if (+v.limit && +v.size > +v.limit)
                       return N("Team size exceeds capacity");
                     const item = {
                       ...v,
@@ -463,48 +384,20 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
               </article>
             ))}
           </>
-        ) : view === "profile" ? (
-          <>
-            <Form
-              fields={person}
-              defaults={m.profile}
-              submit="Update profile"
-              save={(v) => {
-                update({
-                  profile: { ...m.profile, ...v },
-                  user: v.email,
-                  entries: m.entries.map((r) =>
-                    r.email === m.user ? { ...r, ...v } : r,
-                  ),
-                });
-                N("Profile updated");
-              }}
-            />
-            <Form
-              fields="alerts"
-              defaults={m.settings}
-              submit="Save preferences"
-              save={(v) =>
-                update({
-                  settings: { ...m.settings, alerts: Boolean(v.alerts) },
-                })
-              }
-            />
-            <A to="auth/reset">Change password</A>
-          </>
         ) : view === "settings" ? (
           <>
             <Form
               fields="name,email,logo,closed"
               defaults={m.settings}
               submit="Save settings"
-              save={(v) => {
-                update({ settings: { ...m.settings, ...v } });
+              save={async (v) => {
+                if (!(await save({ settings: { ...m.settings, ...v } })))
+                  return;
                 N("Settings saved");
               }}
             />
-            <p>Payment gateway · Disabled in demo</p>
-            <A to="admin/coordinators">Manage roles</A>{" "}
+            <p>Online payments disabled</p>
+            <A to="admin/coordinators">Manage coordinator directory</A>{" "}
             <A to="admin/events">Configure events</A>
           </>
         ) : view === "scanner" ? (
@@ -540,7 +433,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                     }
                   }, 500);
                 } catch {
-                  N("Camera unavailable. Enter a demo ID.");
+                  N("Camera unavailable. Enter a registration ID.");
                 }
               }}
             >
@@ -557,9 +450,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 <>
                   <p>
                     {found.name} ·{" "}
-                    {found.attendance
-                      ? "Already checked in"
-                      : "Valid demo pass"}
+                    {found.attendance ? "Already checked in" : "Valid pass"}
                   </p>
                   {!found.attendance && (
                     <button
@@ -577,8 +468,6 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 "Invalid pass"
               ))}
           </article>
-        ) : view === "results" && !crew?.results ? (
-          <p>Access denied</p>
         ) : (
           <>
             <div className="tools" onChange={() => D(0)}>
@@ -594,7 +483,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 set={C}
               />
               <Filter
-                values={options(["Paid", "Failed"])}
+                values={options(["Paid", "Unpaid"])}
                 label="payments"
                 value={pay}
                 set={P}
@@ -649,18 +538,25 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                   </p>
                   <details>
                     <summary>Participant & payment details</summary>
-                    {r.email} · {r.college} · {r.branch} · {r.mobile}
+                    {r.feeLabel} {r.audience} · {r.email} · {r.college} ·{" "}
+                    {r.branch} · {r.mobile}
                     <p>
                       Leader / participant · {r.name} {r.members.join(", ")}
                     </p>
-                    {r.order} · ₹{r.amount} · {r.date} ·{" "}
-                    {r.paid ? "Paid" : "Failed"}
+                    {r.order} ·{" "}
+                    {r.event === "cad-workshop" && !r.amount
+                      ? "Fee pending"
+                      : "₹" + r.amount}{" "}
+                    · {r.date} · {r.paid ? "Paid" : "Unpaid"}
                   </details>
                   {view === "payments" && (
                     <>
                       <p>
-                        {r.order} · ₹{r.amount} · {r.date} ·{" "}
-                        {r.paid ? "Paid" : "Failed"}
+                        {r.order} ·{" "}
+                        {r.event === "cad-workshop" && !r.amount
+                          ? "Fee pending"
+                          : "₹" + r.amount}{" "}
+                        · {r.date} · {r.paid ? "Paid" : "Unpaid"}
                       </p>
                       {r.paid && (
                         <button
@@ -668,7 +564,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                             download(
                               r.id + ".txt",
                               [
-                                "DEMO receipt",
+                                "Registration receipt",
                                 r.order,
                                 r.name,
                                 e?.name,
@@ -683,20 +579,34 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                       )}
                     </>
                   )}
-                  {view === "events" && (
-                    <>
-                      <p>
-                        {e?.day} January · {e?.time || "Time TBA"}
-                      </p>
-                      <A to={"events/" + e?.id}>View details</A>{" "}
-                      <A to="student/pass">View pass</A>
-                    </>
-                  )}
                   {view === "registrations" && (
                     <select
-                      aria-label="Registration status"
+                      aria-label="Registration status (Confirmed marks payment received)"
                       value={r.status}
-                      onChange={(ev) => change(r, { status: ev.target.value })}
+                      onChange={(ev) => {
+                        const status = ev.target.value;
+                        let amount = r.amount;
+                        if (
+                          status === "Confirmed" &&
+                          r.event === "cad-workshop"
+                        ) {
+                          const input = prompt(
+                            "Enter the confirmed CAD workshop fee in rupees",
+                          );
+                          if (
+                            !input?.trim() ||
+                            !Number.isSafeInteger(+input) ||
+                            +input <= 0
+                          )
+                            return;
+                          amount = +input;
+                        }
+                        void change(r, {
+                          status,
+                          amount,
+                          paid: status === "Confirmed",
+                        });
+                      }}
                     >
                       {["Confirmed", "Pending", "Cancelled"].map((x) => (
                         <option key={x}>{x}</option>

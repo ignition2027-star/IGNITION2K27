@@ -1,12 +1,4 @@
-import { initial, type Model } from "../data/demo";
-export interface Adapter {
-  load: () => Model;
-  save: (data: Model) => void;
-}
-export const mock: Adapter = {
-  load: () => JSON.parse(sessionStorage.getItem("fest27") || "null") ?? initial,
-  save: (data) => sessionStorage.setItem("fest27", JSON.stringify(data)),
-};
+import type { Model } from "../data/demo";
 export const authService = (m: Model) => m.profile,
   eventService = (m: Model) => m.events,
   categoryService = (m: Model) => m.categories,

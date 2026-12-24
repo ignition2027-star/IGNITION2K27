@@ -13,17 +13,18 @@ const labels: Record<string, string> = {
   college: "College / institution",
   year: "Academic year",
   confirm: "Confirm password",
-  terms: "I accept the demo terms",
-  size: "Maximum team size (1 for solo)",
-  limit: "Participant capacity",
-  fee: "Demo fee in ₹",
-  results: "Allow results management",
+  terms:
+    "I agree to share these details with the festival organizers for registration",
+  size: "Maximum team size (1 for solo, 0 for flexible teams)",
+  limit: "Participant capacity (0 if unspecified)",
+  fee: "Fee in ₹",
+  feeLabel: "Public fee description",
   alerts: "Show announcements",
   image: "Cover image URL",
   logo: "Festival logo URL",
   closed: "Close registration",
   hidden: "Hide from public",
-  remember: "Remember demo email",
+
   deadline: "Deadline (local time)",
   event: "Assigned event",
 };
@@ -60,7 +61,8 @@ export function Form({
       onSubmit={handleSubmit(async (v) => {
         for (const k of fields.split(",")) {
           if (typeof v[k] !== "string") continue;
-          v[k] = v[k].trim();
+          if (!["password", "confirm", "current"].includes(k))
+            v[k] = v[k].trim();
           if (
             (!v[k] &&
               !["time", "venue", "deadline", "event", "image"].includes(k)) ||
@@ -120,8 +122,8 @@ export function Form({
                 <input
                   {...props}
                   autoComplete="off"
-                  minLength={pass ? 8 : 1}
-                  min={k === "fee" ? 0 : 1}
+                  minLength={pass && fields.includes("confirm") ? 8 : 1}
+                  min={0}
                   max={num ? 100000 : undefined}
                   type={
                     pass && !show
@@ -135,11 +137,7 @@ export function Form({
                             : "text"
                   }
                   placeholder={
-                    pass
-                      ? "Demo only · 8+ characters"
-                      : k === "mobile"
-                        ? "10 demo digits"
-                        : ""
+                    pass ? "Password" : k === "mobile" ? "10 digits" : ""
                   }
                 />
               )}
@@ -176,10 +174,10 @@ export function Pass({ r, cert = false }: { r: Entry; cert?: boolean }) {
     <article>
       <div className="ticket" id={"pass" + r.id}>
         <img width="180" src={m.settings.logo} alt="IGNITION 2K27" />
-        <b>DEMO · {cert ? r.certificate + " certificate" : "Digital pass"}</b>
+        <b>{cert ? r.certificate + " certificate" : "Digital pass"}</b>
         <h2>{r.name}</h2>
         <p>
-          {e?.name} · {r.team || "Solo"} · {e?.day} January 2027
+          {e?.name} · {r.team || "Solo"} · {e?.day}
         </p>
         <strong>{r.id}</strong>
         {!cert && <QRCodeSVG value={r.id} size={104} marginSize={3} />}

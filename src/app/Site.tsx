@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useFest } from "../stores/festival";
-import { mock } from "../services";
+import { connect } from "../stores/festival";
 import { Public } from "../components/Public";
 
 const loading = () => (
@@ -27,22 +27,15 @@ const Checkout = dynamic(
 );
 
 export default function Site() {
+  useEffect(connect, []);
   const path = usePathname().slice(1) || "home";
   return <PageContent key={path} path={path} />;
 }
 
 function PageContent({ path }: { path: string }) {
   const [role, tab] = path.split("/");
-  const { m, ready } = useFest(),
+  const { m, ready, error } = useFest(),
     [menu, M] = useState(false);
-  useEffect(() => {
-    if (useFest.getState().ready) return;
-    try {
-      useFest.setState({ m: mock.load(), ready: true });
-    } catch {
-      useFest.setState({ ready: true });
-    }
-  }, []);
 
   const links = [
     "home",
@@ -60,13 +53,7 @@ function PageContent({ path }: { path: string }) {
       {n}
     </Link>
   ));
-  const needsSession = [
-    "admin",
-    "student",
-    "coordinator",
-    "auth",
-    "checkout",
-  ].includes(role);
+  const needsSession = ["admin", "auth", "checkout", "register"].includes(role);
   return (
     <>
       <header
@@ -91,8 +78,8 @@ function PageContent({ path }: { path: string }) {
         </button>
         <nav className={menu ? "expanded" : ""} onClick={() => M(false)}>
           {links}
-          <Link href={m.user ? "/student" : "/auth/login"}>
-            {m.user ? "Dashboard" : "Login"}
+          <Link href="/admin">
+            {m.admin ? "Admin dashboard" : "Admin login"}
           </Link>
           <Link className="button small" href="/register">
             Register Now {m.cart.length || ""}
@@ -100,22 +87,22 @@ function PageContent({ path }: { path: string }) {
         </nav>
       </header>
       <div className="demo">
-        DEMO · Fictional events, fees and accounts. Use sample details only.
+        {error || "No account required · No online charges."}
       </div>
       <main>
         {!ready && needsSession ? (
           loading()
-        ) : role === "admin" || role === "student" || role === "coordinator" ? (
-          <Desk role={role} tab={tab} />
-        ) : role === "auth" ? (
+        ) : role === "admin" ? (
+          <Desk role="admin" tab={tab} />
+        ) : role === "auth" && ["login", "forgot", "reset"].includes(tab) ? (
           <Auth page={tab} />
         ) : role === "checkout" ? (
           <Checkout />
         ) : ["privacy", "terms"].includes(role) ? (
           <section>
-            <h1>{role}</h1>Demo only. Use fictional information. Session data
-            stays in this tab. Remembered demo emails remain in this browser. No
-            official payment, registration or pass is issued.
+            <h1>{role}</h1>Registration details are shared with festival
+            administrators and stored in Supabase. Checkout does not process
+            payments.
           </section>
         ) : (
           <Public path={path} />
@@ -131,7 +118,7 @@ function PageContent({ path }: { path: string }) {
         {links}
         <a href={"mailto:" + m.settings.email}>{m.settings.email}</a>
         <a href="https://www.instagram.com/ignition_2k27/">@ignition_2k27</a>
-        {["privacy", "terms", "admin", "coordinator"].map((n) => (
+        {["privacy", "terms", "admin"].map((n) => (
           <Link href={"/" + n} key={n}>
             {n}
           </Link>

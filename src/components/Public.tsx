@@ -42,7 +42,7 @@ export function Public({ path }: { path: string }) {
   const searchParams = useSearchParams();
   const [query, Q] = useState(""),
     [cat, C] = useState(""),
-    [day, D] = useState("07"),
+    [day, D] = useState(""),
     [tab, T] = useState("Overview"),
     [status, S] = useState(""),
     [sort, B] = useState(false),
@@ -68,7 +68,7 @@ export function Public({ path }: { path: string }) {
       {[
         [
           "How do I register?",
-          "Choose events, enter fictional details and complete the demo checkout.",
+          "Choose events, enter your details and submit your registration. No account is required.",
         ],
         ["Who is eligible?", "Eligibility will be published with each event."],
         [
@@ -77,12 +77,9 @@ export function Public({ path }: { path: string }) {
         ],
         [
           "Is payment required?",
-          "All prices are examples. No money is collected.",
+          "Fees are listed by event. No money is collected online.",
         ],
-        [
-          "Will I get a certificate?",
-          "Official eligibility is TBA. Preview sample certificates in your dashboard.",
-        ],
+        ["Will I get a certificate?", "Official eligibility is TBA."],
         ["How can I get help?", m.settings.email],
       ].map(([q, a]) => (
         <details key={q}>
@@ -182,9 +179,9 @@ export function Public({ path }: { path: string }) {
       <section>
         <h1 className="title">Event schedule</h1>
         <div className="tools">
-          {["07", "08"].map((d) => (
+          {["", ...new Set(events.map((e) => e.day))].map((d) => (
             <button key={d} aria-pressed={day === d} onClick={() => D(d)}>
-              {d} JAN 2027
+              {d || "All dates"}
             </button>
           ))}
           <Filter
@@ -195,15 +192,21 @@ export function Public({ path }: { path: string }) {
           />
         </div>
         {events
-          .filter((x) => x.day === day && (!cat || x.category === cat))
+          .filter(
+            (x) => (!day || x.day === day) && (!cat || x.category === cat),
+          )
           .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
           .length ? (
           events
-            .filter((x) => x.day === day && (!cat || x.category === cat))
+            .filter(
+              (x) => (!day || x.day === day) && (!cat || x.category === cat),
+            )
             .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
             .map((x) => (
               <Link className="line" href={"/events/" + x.id} key={x.id}>
-                <b>{x.time || "Time TBA"}</b>
+                <b>
+                  {x.day} · {x.time || "Time TBA"}
+                </b>
                 <h3>{x.name}</h3>
                 {x.venue || "Venue TBA"} <span>View event →</span>
               </Link>
@@ -225,14 +228,19 @@ export function Public({ path }: { path: string }) {
             <h1 className="title">{e.name}</h1>
             <p>{e.description}</p>
             <p>
-              {e.day} January · {e.time || "Time TBA"} ·{" "}
-              {e.venue || "Venue TBA"}
+              {e.day} · {e.time || "Time TBA"} · {e.venue || "Venue TBA"}
             </p>
             <p>
-              {e.size > 1 ? "Team of 2–" + e.size : "Individual"} · ₹{e.fee}{" "}
-              demo fee
+              {e.feeLabel || "₹" + e.fee} ·{" "}
+              {e.size === 0
+                ? "Team"
+                : e.size === 2
+                  ? "Duo"
+                  : e.size > 2
+                    ? "Up to " + e.size + " participants"
+                    : "Individual"}
             </p>
-            <p>Club & eligibility · TBA</p>
+            <p>Prize · {e.prize || "TBA"}</p>
             <button
               className="button"
               disabled={!available(e, m)}
@@ -267,13 +275,17 @@ export function Public({ path }: { path: string }) {
               ? e.rules
               : tab === "Overview"
                 ? e.description
-                : "TBA"}
+                : tab === "Prizes"
+                  ? e.prize || "TBA"
+                  : tab === "Event format"
+                    ? e.mode || "TBA"
+                    : "TBA"}
           </p>
         )}
       </section>
     );
   const home = path === "home",
-    list = !!category || path === "register";
+    list = !!category || path === "register" || path === "events";
   if (!home && !list && path !== "events")
     return (
       <section>
@@ -369,7 +381,8 @@ export function Public({ path }: { path: string }) {
       <section>
         {category && <img className="banner" alt="" src={category.image} />}
         <h1 className="title">
-          {category?.name || (list ? "Select events" : "Explore events")}
+          {category?.name ||
+            (path === "register" ? "Select events" : "Explore events")}
         </h1>
         <p>{category?.description}</p>
         {!home && (
@@ -408,6 +421,12 @@ export function Public({ path }: { path: string }) {
                 <img loading="lazy" decoding="async" src={x.image} alt="" />
                 <h3>{x.name}</h3>
                 <p>{x.description}</p>
+                {"day" in x && (
+                  <p>
+                    {(x as Contest).day} ·{" "}
+                    {(x as Contest).feeLabel || "₹" + (x as Contest).fee}
+                  </p>
+                )}
                 <b>
                   {"size" in x
                     ? (available(x as Contest, m) ? "Open" : "Closed") +
@@ -428,7 +447,8 @@ export function Public({ path }: { path: string }) {
                 >
                   {m.cart.includes(x.id)
                     ? "Remove"
-                    : "Add · ₹" + (x as Contest).fee}
+                    : "Add · " +
+                      ((x as Contest).feeLabel || "₹" + (x as Contest).fee)}
                 </button>
               )}
             </article>
