@@ -1,12 +1,14 @@
 "use client";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Menu, ShieldUser, X } from "lucide-react";
+import styles from "./navigation.module.css";
 import dynamic from "next/dynamic";
 import { useFest } from "../stores/festival";
 import { connect } from "../stores/festival";
 import { Public } from "../components/Public";
+import { AnitsLogo } from "../components/Associations";
 
 const loading = () => (
   <section className="skeleton" role="status">
@@ -34,8 +36,26 @@ export default function Site() {
 
 function PageContent({ path }: { path: string }) {
   const [role, tab] = path.split("/");
-  const { m, ready, error } = useFest(),
-    [menu, M] = useState(false);
+  const { m, ready, error } = useFest();
+  const [menu, setMenu] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const closeOutside = (event: Event) => {
+      if (!header.current?.contains(event.target as Node)) setMenu(false);
+    };
+    const desktop = window.matchMedia("(min-width: 1051px)");
+    const close = () => setMenu(false);
+    desktop.addEventListener("change", close);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [menu]);
 
   const links = [
     "home",
@@ -48,6 +68,7 @@ function PageContent({ path }: { path: string }) {
     <Link
       key={n}
       className={n === role ? "active" : ""}
+      aria-current={n === role ? "page" : undefined}
       href={n === "home" ? "/" : "/" + n}
     >
       {n}
@@ -57,11 +78,17 @@ function PageContent({ path }: { path: string }) {
   return (
     <>
       <header
+        className={styles.bar}
+        ref={header}
         onKeyDown={(event) => {
-          if (event.key === "Escape") M(false);
+          if (menu && event.key === "Escape") {
+            setMenu(false);
+            toggle.current?.focus();
+          }
         }}
       >
-        <Link href="/" className="brand" onClick={() => M(false)}>
+        <Link href="/" className="brand" onClick={() => setMenu(false)}>
+          <AnitsLogo />
           <img
             className="nav-emblem"
             src="/branding/ignition-mechanical-transparent.webp"
@@ -69,26 +96,54 @@ function PageContent({ path }: { path: string }) {
           />
         </Link>
         <button
-          className="menu"
-          aria-label="Menu"
+          ref={toggle}
+          className={styles.toggle}
+          aria-label={menu ? "Close menu" : "Open menu"}
+          aria-controls="main-navigation"
           aria-expanded={menu}
-          onClick={() => M(!menu)}
+          onClick={() => setMenu(!menu)}
         >
           {menu ? <X /> : <Menu />}
         </button>
-        <nav className={menu ? "expanded" : ""} onClick={() => M(false)}>
+        <nav
+          id="main-navigation"
+          aria-label="Main"
+          className={styles.links}
+          data-open={menu}
+          onClick={() => setMenu(false)}
+        >
           {links}
-          <Link href="/admin">
-            {m.admin ? "Admin dashboard" : "Admin login"}
-          </Link>
-          <Link className="button small" href="/register">
-            Register Now {m.cart.length || ""}
+          <Link
+            className={styles.admin}
+            href="/admin"
+            aria-current={
+              role === "admin" || role === "auth" ? "page" : undefined
+            }
+          >
+            <ShieldUser size={17} aria-hidden="true" />
+            {m.admin ? "Dashboard" : "Admin"}
           </Link>
         </nav>
+        <Link
+          className={styles.register}
+          href="/register"
+          onClick={() => setMenu(false)}
+        >
+          Register
+          {m.cart.length ? (
+            <span aria-label={m.cart.length + " selected events"}>
+              {m.cart.length}
+            </span>
+          ) : (
+            <ArrowUpRight size={18} aria-hidden="true" />
+          )}
+        </Link>
       </header>
-      <div className="demo">
-        {error || "No account required · No online charges."}
-      </div>
+      {error && (
+        <div className="demo" role="alert">
+          {error}
+        </div>
+      )}
       <main>
         {!ready && needsSession ? (
           loading()

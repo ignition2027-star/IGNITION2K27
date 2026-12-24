@@ -124,15 +124,30 @@ article,
   transform: translateY(-4px);
   border-color: #ffc857;
 }
-.tiles img,
-.banner {
+.tiles img {
   width: 100%;
   aspect-ratio: 1.85;
   object-fit: cover;
   margin-bottom: 18px;
 }
-.banner {
-  height: 210px;
+.events-banner img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 6.14 / 1;
+  object-fit: cover;
+  margin-bottom: 18px;
+}
+.events-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 720px) {
+  .events-banner img {
+    aspect-ratio: 3 / 1;
+  }
 }
 .clock {
   text-align: center;
@@ -926,4 +941,255 @@ main .tiles article:has(img) {
 }
 .tiles article a img.event-cover {
   margin-bottom: 14px;
+}
+
+@media (max-width: 700px) {
+  main .tiles.event-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    justify-items: center;
+  }
+  main .event-grid.tiles article:has(img) {
+    container-type: inline-size;
+    width: min(100%, 420px);
+    aspect-ratio: 4 / 5;
+    padding: 0;
+    background: linear-gradient(150deg, #380d11, #160507);
+  }
+  main .event-grid article > a:has(img.event-cover) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    align-items: stretch;
+    gap: 2.5cqw;
+  }
+  main .event-grid article a img.event-cover {
+    flex: none;
+    margin: 0 0 1.5cqw;
+  }
+  main .tiles.event-grid article:has(img) :is(h3, p, b) {
+    margin-inline: 5cqw;
+    line-height: 1.25;
+  }
+  main .tiles.event-grid article h3 {
+    font: 700 6.5cqw/1.15 Rajdhani, sans-serif;
+  }
+  main .tiles.event-grid article p {
+    font-size: 4cqw;
+    color: #e5d4cc;
+  }
+  main .tiles.event-grid article p:last-of-type {
+    color: #fff0d5;
+    font-weight: 600;
+  }
+  main .tiles.event-grid article:has(img) b {
+    margin-top: auto;
+    padding-block: 3cqw 4cqw;
+    border-top: 1px solid #ffcd813d;
+    font-size: 4.3cqw;
+  }
+}
+
+header .brand {
+  width: auto;
+  gap: clamp(8px, 1vw, 16px);
+}
+header .anits-seal {
+  height: 84%;
+  aspect-ratio: 250 / 274;
+  width: auto;
+  border-radius: 45%;
+  box-shadow: 0 0 0 1px #d6ac5959;
+}
+header .nav-emblem {
+  width: clamp(136px, 15vw, 212px);
+}
+.hero .hero-meta .hero-organizer {
+  flex-shrink: 0;
+  gap: 8px;
+  background: radial-gradient(ellipse, #ffb63825, transparent 71%);
+}
+.hero-organizer span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.hero .hero-organizer .pragnotsav-logo {
+  width: clamp(210px, 24vw, 304px);
+  max-width: 67vw;
+  height: auto;
+  filter: drop-shadow(0 2px 2px #140000) drop-shadow(0 0 10px #ffb52b55);
+}
+main .associations {
+  padding-block: clamp(24px, 3vw, 44px);
+  background: linear-gradient(105deg, #100708, #260b0e, #100708);
+  border-block: 1px solid #ffbd6338;
+  text-align: center;
+}
+.associations h2 {
+  font:
+    700 clamp(16px, 1.5vw, 23px)/1.25 Rajdhani,
+    sans-serif;
+  color: #ffdc97;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin: 0 auto 24px;
+}
+.associations ul {
+  max-width: 1150px;
+  margin: auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 2vw;
+  align-items: center;
+  justify-items: center;
+}
+.club-seal {
+  display: block;
+  width: min(7vw, 88px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 1px solid #efc47780;
+  outline-offset: 3px;
+}
+.associations li:nth-child(5) .club-seal {
+  width: min(8vw, 108px);
+}
+@media (min-width: 1051px) and (max-width: 1250px) {
+  header nav {
+    gap: 1.2vw;
+  }
+  header nav > a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .associations ul {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 365px;
+    gap: 20px 12px;
+  }
+  .club-seal {
+    width: min(18vw, 76px);
+  }
+  .associations li:nth-child(5) .club-seal {
+    width: min(22vw, 90px);
+  }
+}
+
+.club-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 18px;
+  margin: 28px 0;
+}
+.club-card {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  padding: 0 18px 18px;
+  background: linear-gradient(150deg, #310c10, #180709);
+  border: 1px solid #77312c;
+  border-bottom-color: #ac7637;
+  transition: border-color 0.2s;
+}
+.club-card:hover,
+.club-card:focus-visible {
+  border-color: #ffc857;
+}
+.chapter-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 -18px 18px;
+  min-height: 142px;
+  border-bottom: 1px solid #d599492e;
+  background:
+    radial-gradient(ellipse at center, #81191877, transparent 70%),
+    repeating-linear-gradient(125deg, transparent 0 11px, #ffffff06 11px 12px),
+    #180709;
+}
+.chapter-mark {
+  width: min(96px, 40%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 1px solid #dfb369;
+  outline-offset: 4px;
+  box-shadow: 0 5px 18px #070102aa;
+}
+.club-card h3 {
+  font:
+    700 21px/1.15 Rajdhani,
+    sans-serif;
+  text-transform: uppercase;
+  color: #fff3e8;
+  margin: 0;
+}
+.club-card p {
+  margin: 12px 0 22px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #dfccc8;
+}
+.club-card > span {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff21;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+@media (min-width: 1101px) {
+  .club-card:nth-child(5):nth-last-child(3) {
+    grid-column: 2 / span 2;
+  }
+}
+@media (max-width: 1100px) {
+  .club-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .club-card:last-child:nth-child(odd) {
+    grid-column: 2 / span 2;
+  }
+}
+@media (max-width: 580px) {
+  .club-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .club-card, .club-card:last-child:nth-child(odd) {
+    grid-column: 1;
+  }
+  .club-card {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    grid-template-rows: auto 1fr auto;
+    gap: 10px 16px;
+    padding: 16px;
+    min-height: 202px;
+  }
+  .chapter-art {
+    grid-row: 1/4;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    background: none;
+    border: 0;
+  }
+  .chapter-mark {
+    width: 66px;
+  }
+  .club-card p {
+    margin: 0;
+    font-size: 13px;
+  }
+  .club-card h3 {
+    font-size: 19px;
+  }
 }

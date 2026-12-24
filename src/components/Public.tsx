@@ -7,11 +7,19 @@ import { useFest } from "../stores/festival";
 import type { Contest } from "../data/demo";
 import { available } from "./availability";
 import { options } from "./formUtils";
+import { Associations, ClubCards } from "./Associations";
 import catalog from "../data/catalog.json";
 
 // Only replace the original club illustration. Keep admin-uploaded covers.
 const originalCovers = new Map(catalog.events.map((e) => [e.id, e.image]));
 function eventCover(event: Contest, width: 768 | 1920) {
+  if (
+    width === 768 &&
+    event.thumbnail &&
+    event.image.replace(/-1920\.webp$/, "-768.webp") === event.thumbnail
+  ) {
+    return event.thumbnail;
+  }
   return originalCovers.get(event.id) === event.image
     ? `/event-thumbnails/${event.id}-${width}.webp`
     : event.image;
@@ -182,7 +190,13 @@ export function Public({ path }: { path: string }) {
         {faq}
       </>
     );
-  if (path === "about") return about;
+  if (path === "about")
+    return (
+      <>
+        {about}
+        <Associations />
+      </>
+    );
   if (path === "sponsors") return sponsors;
   if (path === "schedule")
     return (
@@ -386,22 +400,31 @@ export function Public({ path }: { path: string }) {
                 className="hero-organizer"
                 aria-label="About ANITS and Pragnotsav"
               >
-                <span>UNDER</span>
+                <span>Under</span>
                 <img
                   className="pragnotsav-logo"
-                  src="/branding/pragnotsav-transparent.webp"
+                  src="/branding/pragnotsav-transparent.png"
                   alt="Pragnotsav — Celebrating Knowledge"
                 />
               </Link>
             </div>
           </section>
 
+          <Associations />
           {about}
         </>
       )}
       <section>
-        {category && <img className="banner" alt="" src={category.image} />}
-        <h1 className="title">
+        {(category || path === "events") && (
+          <div className="events-banner">
+            <img
+              src="/branding/events-banner.png"
+              alt="Events"
+              fetchPriority="high"
+            />
+          </div>
+        )}
+        <h1 className={path === "events" ? "events-heading" : "title"}>
           {category?.name ||
             (path === "register" ? "Select events" : "Explore events")}
         </h1>
@@ -435,52 +458,56 @@ export function Public({ path }: { path: string }) {
             </button>
           </div>
         )}
-        <div className="tiles">
-          {cards.slice(0, home ? 4 : undefined).map((x) => (
-            <article key={x.id}>
-              <Link href={"/events/" + x.id}>
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  className={"day" in x ? "event-cover" : undefined}
-                  src={"day" in x ? eventCover(x as Contest, 768) : x.image}
-                  alt=""
-                />
-                <h3>{x.name}</h3>
-                <p>{x.description}</p>
-                {"day" in x && (
-                  <p>
-                    {(x as Contest).day} ·{" "}
-                    {(x as Contest).feeLabel || "₹" + (x as Contest).fee}
-                  </p>
+        {home ? (
+          <ClubCards categories={categories} events={events} />
+        ) : (
+          <div className={path === "register" ? "tiles" : "tiles event-grid"}>
+            {cards.map((x) => (
+              <article key={x.id}>
+                <Link href={"/events/" + x.id}>
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    className={"day" in x ? "event-cover" : undefined}
+                    src={"day" in x ? eventCover(x as Contest, 768) : x.image}
+                    alt=""
+                  />
+                  <h3>{x.name}</h3>
+                  <p>{x.description}</p>
+                  {"day" in x && (
+                    <p>
+                      {(x as Contest).day} ·{" "}
+                      {(x as Contest).feeLabel || "₹" + (x as Contest).fee}
+                    </p>
+                  )}
+                  <b>
+                    {"size" in x
+                      ? (available(x as Contest, m) ? "Open" : "Closed") +
+                        " · View details →"
+                      : "Explore →"}
+                  </b>
+                </Link>
+                {path === "register" && "size" in x && (
+                  <button
+                    disabled={!available(x as Contest, m)}
+                    onClick={() =>
+                      update({
+                        cart: m.cart.includes(x.id)
+                          ? m.cart.filter((i) => i !== x.id)
+                          : [...m.cart, x.id],
+                      })
+                    }
+                  >
+                    {m.cart.includes(x.id)
+                      ? "Remove"
+                      : "Add · " +
+                        ((x as Contest).feeLabel || "₹" + (x as Contest).fee)}
+                  </button>
                 )}
-                <b>
-                  {"size" in x
-                    ? (available(x as Contest, m) ? "Open" : "Closed") +
-                      " · View details →"
-                    : "Explore →"}
-                </b>
-              </Link>
-              {path === "register" && "size" in x && (
-                <button
-                  disabled={!available(x as Contest, m)}
-                  onClick={() =>
-                    update({
-                      cart: m.cart.includes(x.id)
-                        ? m.cart.filter((i) => i !== x.id)
-                        : [...m.cart, x.id],
-                    })
-                  }
-                >
-                  {m.cart.includes(x.id)
-                    ? "Remove"
-                    : "Add · " +
-                      ((x as Contest).feeLabel || "₹" + (x as Contest).fee)}
-                </button>
-              )}
-            </article>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+        )}
         {!cards.length && <Empty />}
         {path === "register" && (
           <div className="basket">

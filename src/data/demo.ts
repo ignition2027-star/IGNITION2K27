@@ -7,6 +7,7 @@ export interface Category {
   hidden?: boolean;
 }
 export interface Contest extends Category {
+  thumbnail?: string;
   category: string;
   feeLabel?: string;
   mode?: string;

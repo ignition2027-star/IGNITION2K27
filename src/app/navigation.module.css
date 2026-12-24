@@ -1,0 +1,188 @@
+header.bar {
+  position: sticky;
+  top: 0;
+  height: 78px;
+  padding: 0 clamp(20px, 4vw, 84px);
+  gap: clamp(16px, 2vw, 38px);
+  background: linear-gradient(102deg, #270608, #100608 42%, #1c0609f7);
+  border-bottom: 1px solid #db923950;
+  box-shadow: 0 5px 24px #10000355;
+}
+.bar :global(.brand) {
+  gap: 12px;
+}
+.bar :global(.anits-seal) {
+  width: 52px;
+  height: auto;
+  flex: none;
+}
+.bar :global(.nav-emblem) {
+  width: clamp(148px, 13.4vw, 206px);
+  border-left: 1px solid #ffdb9b42;
+  padding-left: 12px;
+  height: 68%;
+}
+.bar .links {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: clamp(16px, 2vw, 40px);
+  margin: 0;
+  height: 100%;
+}
+.links > a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0;
+  font:
+    700 clamp(15px, 1.12vw, 18px)/1.2 Rajdhani,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  color: #f7e7df;
+  transition: color 0.18s;
+}
+.links > a::after {
+  inset: auto 0 0;
+  width: auto;
+  background: #ffbe55;
+  box-shadow: 0 -3px 14px #ff671788;
+  transform: scaleX(0) skew(-18deg);
+}
+.links a:is([aria-current], :hover, :focus-visible) {
+  color: #ffc66a;
+}
+.links a:is([aria-current], :hover, :focus-visible)::after {
+  transform: scaleX(1) skew(-18deg);
+}
+.links > .admin {
+  gap: 6px;
+  color: #e8cabc;
+}
+.bar .register {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 clamp(16px, 1.6vw, 28px);
+  font:
+    700 17px/1 Rajdhani,
+    sans-serif;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  color: white;
+  background: linear-gradient(115deg, #e6212b, #ac081b);
+  box-shadow: inset 0 1px #ff8379;
+  clip-path: polygon(
+    9px 0,
+    100% 0,
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    0 100%,
+    0 9px
+  );
+}
+.register span {
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #ffe3a8;
+  color: #470307;
+  letter-spacing: normal;
+  font-size: 14px;
+}
+.bar .register:is(:hover, :focus-visible) {
+  background: #ffcb72;
+  color: #340309;
+}
+.bar .toggle {
+  display: none;
+}
+@media (max-width: 1050px) {
+  header.bar {
+    height: 66px;
+    padding-inline: 3.5vw;
+    gap: 10px;
+  }
+  .bar .toggle {
+    display: grid;
+    place-items: center;
+    order: 3;
+    margin: 0;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffd29944;
+    background: #ffffff06;
+    color: #ffe4b7;
+  }
+  .bar .register {
+    margin-left: auto;
+    font-size: 15px;
+    padding-inline: 14px;
+    gap: 5px;
+  }
+  .bar .links {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto auto;
+    width: min(100%, 400px);
+    height: auto;
+    max-height: calc(100dvh - 66px);
+    padding: 8px 22px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #1e070a;
+    box-shadow: 0 24px 40px #0008;
+    border-block: 1px solid #f4bd6644;
+    gap: 0;
+  }
+  .bar .links[data-open="true"] {
+    display: block;
+  }
+  .links > a {
+    height: 49px;
+    padding-left: 14px;
+    border-bottom: 1px solid #ffe5cd19;
+    font-size: 17px;
+  }
+  .links > a::after {
+    inset: 15px auto 15px 0;
+    height: auto;
+    width: 3px;
+  }
+}
+@media (max-width: 520px) {
+  header.bar {
+    gap: 6px;
+    padding-inline: 2.5vw;
+  }
+  .bar :global(.brand) {
+    gap: 6px;
+  }
+  .bar :global(.anits-seal) {
+    width: 10vw;
+  }
+  .bar :global(.nav-emblem) {
+    width: 34vw;
+    padding-left: 6px;
+  }
+  .bar .register {
+    padding-inline: 10px;
+    font-size: 14px;
+    letter-spacing: 0.035em;
+  }
+}
+@media (max-width: 360px) {
+  .register svg {
+    display: none;
+  }
+  .bar :global(.nav-emblem) {
+    width: 31vw;
+  }
+}
