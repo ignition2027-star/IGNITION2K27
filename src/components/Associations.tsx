@@ -14,6 +14,18 @@ const clubs = [
   ["Institution of Engineers (India)", 372, 414, 100],
 ] as const;
 
+const labels = [
+  "e-Yantra",
+  "U Too Can",
+  "Robotics Club",
+  "ISHRAE",
+  "AMEA",
+  "SAE",
+  "EDC",
+  "IIC",
+  "IE",
+];
+
 const chapters: Record<string, { marks: number[]; title?: string }> = {
   "club-u-too-can": { marks: [1] },
   "club-society-of-automotive-engineering": { marks: [5] },
@@ -69,7 +81,23 @@ export function ClubCards({
               )}
             </div>
             <h3>{chapter?.title || category.name}</h3>
-            <p>{titles.join(" · ") || category.description}</p>
+            {titles.length ? (
+              <ul>
+                {titles.map((title, i) => (
+                  <li key={i}>
+                    {title === title.toUpperCase()
+                      ? title
+                          .toLowerCase()
+                          .replace(/\b(cad|fifa)\b/g, (word) =>
+                            word.toUpperCase(),
+                          )
+                      : title}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{category.description}</p>
+            )}
             <span>
               Explore {titles.length || ""}{" "}
               {titles.length === 1 ? "event" : "events"}{" "}
@@ -114,20 +142,21 @@ export function AnitsLogo() {
   );
 }
 
-export function Associations() {
+export function Associations({ labeled = false } = {}) {
   return (
     <section className="associations" aria-labelledby="association-title">
       <h2 id="association-title">
         Mechanical Engineering Association, Chapters &amp; Clubs
       </h2>
       <ul>
-        {clubs.map(([label, x, y, size]) => (
+        {clubs.map(([label, x, y, size], i) => (
           <li key={label} title={label}>
             <Emblem
               label={label}
               box={`${x - size / 2} ${y - size / 2} ${size} ${size}`}
               className="club-seal"
             />
+            {labeled && <span>{labels[i]}</span>}
           </li>
         ))}
       </ul>

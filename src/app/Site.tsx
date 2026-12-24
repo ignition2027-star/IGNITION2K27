@@ -144,7 +144,7 @@ function PageContent({ path }: { path: string }) {
           {error}
         </div>
       )}
-      <main>
+      <main className={path === "home" ? "festival" : undefined}>
         {!ready && needsSession ? (
           loading()
         ) : role === "admin" ? (

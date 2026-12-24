@@ -1,5 +1,20 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, ChevronRight } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  Cog,
+  Trophy,
+  Bot,
+  Lightbulb,
+  Music,
+  Crown,
+  Handshake,
+  Layers,
+  Users,
+  CircleHelp,
+  ChevronDown,
+  ArrowUpRight,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { A, Filter, Form, Empty } from "./ui";
@@ -81,7 +96,7 @@ export function Public({ path }: { path: string }) {
     </p>
   );
   const faq = (
-    <section>
+    <section className="questions">
       <h2 className="title">Frequently asked questions</h2>
       {[
         [
@@ -101,24 +116,29 @@ export function Public({ path }: { path: string }) {
         ["How can I get help?", m.settings.email],
       ].map(([q, a]) => (
         <details key={q}>
-          <summary>{q}</summary>
+          <summary>
+            {path === "home" && <CircleHelp size={17} />}
+            {q}
+            {path === "home" && <ChevronDown size={18} />}
+          </summary>
           <p>{a}</p>
         </details>
       ))}
     </section>
   );
   const sponsors = (
-    <section>
+    <section className="sponsor-tiers">
       <h2 className="title">Sponsors & partners</h2>
       <div className="tiles">
         {[
-          "Title Sponsor",
-          "Associate Sponsor",
-          "Co-Sponsor",
-          "Supporting Partners",
-        ].map((s) => (
-          <article key={s}>
-            <h3>{s}</h3>To be announced
+          { name: "Title Sponsor", Icon: Crown },
+          { name: "Associate Sponsor", Icon: Handshake },
+          { name: "Co-Sponsor", Icon: Layers },
+          { name: "Supporting Partners", Icon: Users },
+        ].map(({ name, Icon }) => (
+          <article key={name}>
+            {path === "home" && <Icon size={32} />}
+            <h3>{name}</h3>To be announced
           </article>
         ))}
       </div>
@@ -367,7 +387,8 @@ export function Public({ path }: { path: string }) {
                 07–08 JANUARY 2027
               </div>
               <p className="tagline">
-                National Tech Fest <span>2 Days</span> <span>{events.length} Events</span>
+                National Tech Fest <span>2 Days</span>{" "}
+                <span>{events.length} Events</span>
               </p>
               <div className="actions">
                 <button
@@ -412,11 +433,11 @@ export function Public({ path }: { path: string }) {
             </div>
           </section>
 
-          <Associations />
+          <Associations labeled />
           {about}
         </>
       )}
-      <section>
+      <section className={home ? "discover" : undefined}>
         {(category || path === "events") && (
           <div className="events-banner">
             <img
@@ -526,17 +547,29 @@ export function Public({ path }: { path: string }) {
       </section>
       {home && (
         <>
-          <section>
+          <section className="highlights">
             <h2 className="title">Festival highlights</h2>
-            <p>
-              Technical events　 /　 Creative competitions　 /　 Robotics　 /　
-              Innovation　 /　 Entertainment
-            </p>
+            <ul>
+              {[
+                { label: "Technical Events", Icon: Cog },
+                { label: "Creative Competitions", Icon: Trophy },
+                { label: "Robotics", Icon: Bot },
+                { label: "Innovation", Icon: Lightbulb },
+                { label: "Entertainment", Icon: Music },
+              ].map(({ label, Icon }) => (
+                <li key={label}>
+                  <Icon size={36} />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
           </section>
           {sponsors}
           {faq}
-          <section>
-            <A to="register">Register for IGNITION 2K27</A>
+          <section className="final-register">
+            <A to="register">
+              Register for IGNITION 2K27 <ArrowUpRight />
+            </A>
           </section>
         </>
       )}
