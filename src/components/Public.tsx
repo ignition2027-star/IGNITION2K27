@@ -7,6 +7,16 @@ import { useFest } from "../stores/festival";
 import type { Contest } from "../data/demo";
 import { available } from "./availability";
 import { options } from "./formUtils";
+import catalog from "../data/catalog.json";
+
+// Only replace the original club illustration. Keep admin-uploaded covers.
+const originalCovers = new Map(catalog.events.map((e) => [e.id, e.image]));
+function eventCover(event: Contest, width: 768 | 1920) {
+  return originalCovers.get(event.id) === event.image
+    ? `/event-thumbnails/${event.id}-${width}.webp`
+    : event.image;
+}
+
 function Clock() {
   const ready = useFest((state) => state.ready);
   const [now, tick] = useState(Date.now);
@@ -223,7 +233,18 @@ export function Public({ path }: { path: string }) {
           ← {categories.find((c) => c.id === e.category)?.name}
         </Link>
         <div className="split">
-          <img src={e.image} alt={e.name} />
+          <a
+            href={eventCover(e, 1920)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={"Open full-size artwork for " + e.name}
+          >
+            <img
+              className="event-cover"
+              src={eventCover(e, 1920)}
+              alt={e.name}
+            />
+          </a>
           <div>
             <h1 className="title">{e.name}</h1>
             <p>{e.description}</p>
@@ -418,7 +439,13 @@ export function Public({ path }: { path: string }) {
           {cards.slice(0, home ? 4 : undefined).map((x) => (
             <article key={x.id}>
               <Link href={"/events/" + x.id}>
-                <img loading="lazy" decoding="async" src={x.image} alt="" />
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  className={"day" in x ? "event-cover" : undefined}
+                  src={"day" in x ? eventCover(x as Contest, 768) : x.image}
+                  alt=""
+                />
                 <h3>{x.name}</h3>
                 <p>{x.description}</p>
                 {"day" in x && (

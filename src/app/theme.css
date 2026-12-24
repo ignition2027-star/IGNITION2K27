@@ -910,3 +910,20 @@ main .tiles article:has(img) {
     animation: none;
   }
 }
+
+.split img.event-cover,
+.tiles article a img.event-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  transform: none;
+}
+.tiles article > a:has(img.event-cover) {
+  display: block;
+}
+.tiles article a img.event-cover {
+  margin-bottom: 14px;
+}
