@@ -1176,7 +1176,7 @@ main .associations {
   }
   .hero-meta .starts { flex-direction: column; gap: 8px; }
 }
-/* Home sections below the festival masthead */
+/* Shared festival theme */
 .festival {
   --cut: polygon(
     12px 0,
@@ -1292,17 +1292,17 @@ main .associations {
 .festival .associations li:nth-child(n) .club-seal {
   width: min(6vw, 90px);
 }
-.festival .split {
+.festival .about-fest {
   grid-template-columns: 1fr 1.1fr;
   align-items: center;
   gap: 5%;
 }
-.festival .split p {
+.festival .about-fest p {
   color: #f4e4df;
   font-size: clamp(15px, 1.32vw, 21px);
   line-height: 1.55;
 }
-.festival .split img {
+.festival .about-fest img {
   width: 100%;
   aspect-ratio: 2/1;
   object-fit: cover;
@@ -1319,7 +1319,7 @@ main .associations {
     5% 17%
   );
 }
-.festival :is(.split, .discover, .sponsor-tiers, .final-register) .button {
+.festival :is(.about-fest, .discover, .sponsor-tiers, .final-register) .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1334,7 +1334,7 @@ main .associations {
     700 clamp(16px, 1.4vw, 23px)/1.15 Rajdhani,
     sans-serif;
 }
-.festival :is(.split, .discover, .sponsor-tiers) .button::after {
+.festival :is(.about-fest, .discover, .sponsor-tiers) .button::after {
   content: "→";
 }
 .festival .discover {
@@ -1551,7 +1551,7 @@ main .associations {
   background: linear-gradient(115deg, #ff231f, #71060b);
 }
 .festival
-  :is(.split, .discover, .sponsor-tiers, .final-register)
+  :is(.about-fest, .discover, .sponsor-tiers, .final-register)
   .button:hover {
   filter: brightness(1.35);
 }
@@ -1606,12 +1606,12 @@ main .associations {
   }
 }
 @media (max-width: 700px) {
-  .festival .split {
+  .festival .about-fest {
     display: flex;
     flex-direction: column;
     gap: 18px;
   }
-  .festival .split img {
+  .festival .about-fest img {
     max-height: none;
   }
   .festival .highlights li {
@@ -1676,4 +1676,381 @@ main .associations {
 }
 .festival + footer span {
   color: #e2c4b9;
+}
+
+/* Event directory, registration and workspace */
+.interior {
+  --surface: linear-gradient(125deg, #240a0c, #100708 64%, #1a0708);
+  background:
+    radial-gradient(ellipse 68% 440px at top right, #59090b77, transparent),
+    repeating-linear-gradient(125deg, transparent 0 13px, #ff9a7605 13px 14px),
+    #0e0506;
+  min-height: calc(100svh - 190px);
+  border-bottom: 2px solid #ca1818;
+  padding-block: clamp(10px, 2vw, 32px) 48px;
+}
+.interior .title {
+  font-size: clamp(26px, 3vw, 46px);
+}
+.interior .split:not(.about-fest) {
+  gap: clamp(18px, 4vw, 66px);
+}
+.interior
+  :is(
+    .panel,
+    .desk aside,
+    .metrics article,
+    .split > article,
+    .agenda .line,
+    .tools,
+    .basket
+  ) {
+  background: var(--surface);
+  border: 1px solid #70312a;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px #ff76521a,
+    0 12px 30px #06000140;
+  padding: clamp(14px, 1.6vw, 26px);
+}
+.interior .tools {
+  gap: 10px;
+  padding: 12px;
+  margin-block: 20px 26px;
+}
+.interior .tools :is(select, input) {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.interior
+  :is(
+    input:not([type="checkbox"], [type="radio"]),
+    textarea,
+    select,
+    button:not(.button)
+  ) {
+  background: #110809;
+  border: 1px solid #79413a;
+  color: #fff3ec;
+  border-radius: 6px;
+  min-height: 44px;
+  max-width: 100%;
+}
+.interior :is(input, textarea)::placeholder {
+  color: #c6aca8;
+}
+.interior :is(select, input, textarea) {
+  color-scheme: dark;
+  accent-color: #ea2325;
+}
+.interior :is(button, a, input, select, summary, textarea):focus-visible {
+  outline: 2px solid #ffcc74;
+  outline-offset: 2px;
+}
+.interior :is(button:not(.button):enabled:hover, aside a:hover) {
+  background: #481012;
+  border-color: #eb4330;
+}
+.interior
+  :is(
+    button[aria-pressed="true"],
+    aside a[aria-current="page"],
+    .registration-steps [aria-current="step"]
+  ) {
+  background: linear-gradient(115deg, #d2191d, #820911);
+  color: white;
+  border-color: #ff4b34;
+}
+.interior .button:not(.sponsor-tiers .button) {
+  background: linear-gradient(105deg, #ed1d22, #a0070d);
+  color: white;
+  clip-path: var(--slope);
+  padding: 12px 30px;
+  font:
+    700 18px/1.15 Rajdhani,
+    sans-serif;
+  min-height: 46px;
+}
+.interior .button:is(:hover, :focus-visible) {
+  filter: brightness(1.25);
+}
+.interior button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.interior .events-banner {
+  clip-path: var(--cut);
+  background: var(--edge);
+  padding: 2px;
+  margin-bottom: 24px;
+}
+.interior .events-banner img {
+  clip-path: inherit;
+  margin: 0;
+}
+.interior .catalog .tiles article {
+  isolation: isolate;
+  position: relative;
+  background: var(--edge);
+  clip-path: var(--cut);
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5px;
+  min-width: 0;
+}
+.interior .catalog article::before {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  clip-path: inherit;
+  background: var(--surface);
+  z-index: -1;
+}
+.interior .catalog .tiles article:is(:hover, :focus-within) {
+  background: #ffc25c;
+}
+.interior .catalog article > a:has(img.event-cover) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.interior .catalog article img.event-cover {
+  clip-path: polygon(
+    11px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% 100%,
+    0 100%,
+    0 11px
+  );
+}
+.interior .catalog article :is(h3, p, b) {
+  margin: 0 16px 10px;
+  line-height: 1.35;
+}
+.interior .catalog article h3 {
+  color: white;
+  font-size: clamp(18px, 1.55vw, 25px);
+  line-height: 1.1;
+}
+.interior .catalog article p {
+  font-size: 14px;
+}
+.interior .catalog article p:last-of-type {
+  color: #ffe2c0;
+}
+.interior .catalog article b {
+  margin-top: auto;
+  border-top: 1px solid #79372d;
+  padding-block: 12px 4px;
+  font-size: 14px;
+}
+.interior .selection article > button {
+  margin: 0 14px 14px;
+  font-weight: 700;
+  color: #ffcf77;
+  border-color: #c63522;
+}
+.interior .selection article > button[aria-pressed="true"] {
+  color: white;
+}
+.interior .basket {
+  z-index: 5;
+  bottom: 8px;
+  border-top: 2px solid #fa3528;
+  box-shadow: 0 -10px 32px #080000bb;
+}
+.interior .basket span {
+  max-height: 4.5em;
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+}
+.interior .event-detail .split > a {
+  padding: 2px;
+  clip-path: var(--cut);
+  background: var(--edge);
+}
+.interior .event-detail img {
+  clip-path: inherit;
+}
+.interior .event-detail .split p:not(:first-of-type) {
+  border-left: 2px solid #d83022;
+  padding-left: 12px;
+  color: #ffe1bb;
+}
+.interior .event-detail > .tools ~ p {
+  white-space: pre-line;
+}
+.interior .agenda .line {
+  margin: 12px 0;
+  border-left: 3px solid #df241b;
+  color: #f4d9ce;
+  gap: 10px 24px;
+}
+.interior .agenda .line:hover {
+  border-color: #ff6244;
+}
+.interior .agenda h3 {
+  margin: 0;
+  color: white;
+  font-size: clamp(18px, 1.65vw, 25px);
+  flex: 1 1 230px;
+}
+.interior .agenda .line b {
+  flex-basis: 200px;
+}
+.interior .agenda .line span {
+  color: #ffbe58;
+}
+.interior .account {
+  max-width: 1300px;
+  margin-inline: auto !important;
+  min-height: 55svh;
+}
+.interior .account img {
+  width: min(100%, 420px);
+  margin: 0 0 22px;
+}
+.interior .registration-steps {
+  display: flex;
+  gap: 6px;
+  margin: 20px 0;
+}
+.registration-steps li {
+  padding: 10px 20px;
+  background: #321012;
+  clip-path: var(--slope);
+  font-weight: bold;
+  text-align: center;
+}
+.interior .registration-steps + .split {
+  align-items: start;
+}
+.interior .desk {
+  align-items: start;
+}
+.interior .desk aside a {
+  border-radius: 5px;
+  margin: 4px 0;
+}
+.interior .work {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interior .metrics article {
+  border-top: 2px solid #d72a19;
+}
+.interior .metrics b {
+  color: #ffbe5c;
+}
+@media (max-width: 900px) {
+  .interior .agenda .line h3 {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .interior .agenda .line b {
+    flex-basis: auto;
+  }
+  .interior .tools {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .interior .tools > * {
+    flex: 1 1 auto;
+  }
+  .interior :is(.catalog, .agenda, .event-detail) .tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .interior .tools :is(button, select, input) {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  .interior .catalog .tools input {
+    grid-column: 1/-1;
+  }
+  .interior .catalog .tools select:only-of-type {
+    grid-column: auto;
+  }
+  .interior .catalog .tools:has(select:only-of-type) button:last-child {
+    grid-column: auto;
+  }
+  .interior .catalog .tools:has(select + select) button:last-child {
+    grid-column: 1/-1;
+  }
+  .interior .agenda .tools select {
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .festival.interior > section:not(.hero, .associations) {
+    padding-inline: 4vw;
+  }
+  .interior .catalog .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+  }
+  .interior .catalog article:has(img) :is(h3, p, b) {
+    margin: 0 5cqw;
+    line-height: 1.15;
+  }
+  .interior .catalog .tiles article {
+    container-type: inline-size;
+  }
+  .interior .catalog .tiles article h3 {
+    font-size: clamp(12px, 8cqw, 19px);
+  }
+  .interior .catalog .tiles article p:first-of-type {
+    display: none;
+  }
+  .interior .catalog .tiles article :is(p:last-of-type, b) {
+    font-size: clamp(11px, 6.7cqw, 15px);
+  }
+  .interior .catalog .tiles article b {
+    margin-top: auto;
+    padding: 3cqw 0;
+  }
+  .interior .selection article > a {
+    gap: 6px;
+  }
+  .interior .selection article img.event-cover {
+    margin-bottom: 4px;
+  }
+  .interior .selection article > button {
+    margin: 4px 7px 8px;
+    padding: 6px;
+    font-size: 13px;
+  }
+  .interior .tools {
+    padding: 9px;
+    gap: 7px;
+  }
+  .interior .tools :is(input, select) {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .interior .tools button {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .interior .registration-steps li {
+    flex: 1;
+    font-size: 13px;
+    padding: 10px 8px;
+    clip-path: var(--cut);
+  }
+  .interior .account img {
+    max-width: 260px;
+  }
+  .interior .basket {
+    padding: 10px;
+    gap: 8px;
+    font-size: 13px;
+  }
 }

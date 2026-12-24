@@ -29,6 +29,8 @@ export function Checkout() {
   if (!items.length)
     return (
       <section>
+        <h1 className="title">Your selection</h1>
+        <p>Select an event to start your registration.</p>
         <A to="register">Choose events</A>
       </section>
     );
@@ -71,7 +73,19 @@ export function Checkout() {
           ]
         }
       </h1>
-      <p>No account required. No online payment.</p>
+      <ol className="registration-steps" aria-label="Registration progress">
+        {["Participant", "Team", "Review"].map(
+          (label, i) =>
+            (i !== 1 || group.length > 0) && (
+              <li
+                key={label}
+                aria-current={i + 1 === step ? "step" : undefined}
+              >
+                {label}
+              </li>
+            ),
+        )}
+      </ol>
       <div className="split">
         <div>
           {step === 1 && (

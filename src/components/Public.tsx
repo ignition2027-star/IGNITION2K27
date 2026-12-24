@@ -117,9 +117,9 @@ export function Public({ path }: { path: string }) {
       ].map(([q, a]) => (
         <details key={q}>
           <summary>
-            {path === "home" && <CircleHelp size={17} />}
+            <CircleHelp size={17} />
             {q}
-            {path === "home" && <ChevronDown size={18} />}
+            <ChevronDown size={18} />
           </summary>
           <p>{a}</p>
         </details>
@@ -137,7 +137,7 @@ export function Public({ path }: { path: string }) {
           { name: "Supporting Partners", Icon: Users },
         ].map(({ name, Icon }) => (
           <article key={name}>
-            {path === "home" && <Icon size={32} />}
+            <Icon size={32} />
             <h3>{name}</h3>To be announced
           </article>
         ))}
@@ -146,7 +146,7 @@ export function Public({ path }: { path: string }) {
     </section>
   );
   const about = (
-    <section className="split">
+    <section className="split about-fest">
       <div>
         <h2 className="title">About Ignition</h2>
         <p>
@@ -214,20 +214,24 @@ export function Public({ path }: { path: string }) {
     return (
       <>
         {about}
-        <Associations />
+        <Associations labeled />
       </>
     );
   if (path === "sponsors") return sponsors;
   if (path === "schedule")
     return (
-      <section>
+      <section className="agenda">
         <h1 className="title">Event schedule</h1>
         <div className="tools">
-          {["", ...new Set(events.map((e) => e.day))].map((d) => (
-            <button key={d} aria-pressed={day === d} onClick={() => D(d)}>
-              {d || "All dates"}
-            </button>
-          ))}
+          <Filter
+            label="dates"
+            values={Array.from(new Set(events.map((e) => e.day)), (day) => [
+              day,
+              day,
+            ])}
+            value={day}
+            set={D}
+          />
           <Filter
             label="categories"
             values={categories.map((c) => [c.id, c.name])}
@@ -262,7 +266,7 @@ export function Public({ path }: { path: string }) {
     );
   if (e)
     return (
-      <section>
+      <section className="event-detail">
         <Link href={"/events/" + e.category}>
           ← {categories.find((c) => c.id === e.category)?.name}
         </Link>
@@ -437,7 +441,7 @@ export function Public({ path }: { path: string }) {
           {about}
         </>
       )}
-      <section className={home ? "discover" : undefined}>
+      <section className={home ? "discover" : "catalog"}>
         {(category || path === "events") && (
           <div className="events-banner">
             <img
@@ -451,7 +455,7 @@ export function Public({ path }: { path: string }) {
           {category?.name ||
             (path === "register" ? "Select events" : "Explore events")}
         </h1>
-        <p>{category?.description}</p>
+        {category?.description && <p>{category.description}</p>}
         {!home && (
           <div className="tools">
             <input
@@ -484,7 +488,11 @@ export function Public({ path }: { path: string }) {
         {home ? (
           <ClubCards categories={categories} events={events} />
         ) : (
-          <div className={path === "register" ? "tiles" : "tiles event-grid"}>
+          <div
+            className={
+              path === "register" ? "tiles selection" : "tiles event-grid"
+            }
+          >
             {cards.map((x) => (
               <article key={x.id}>
                 <Link href={"/events/" + x.id}>
@@ -512,6 +520,7 @@ export function Public({ path }: { path: string }) {
                 </Link>
                 {path === "register" && "size" in x && (
                   <button
+                    aria-pressed={m.cart.includes(x.id)}
                     disabled={!available(x as Contest, m)}
                     onClick={() =>
                       update({

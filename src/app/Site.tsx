@@ -144,7 +144,7 @@ function PageContent({ path }: { path: string }) {
           {error}
         </div>
       )}
-      <main className={path === "home" ? "festival" : undefined}>
+      <main className={path === "home" ? "festival" : "festival interior"}>
         {!ready && needsSession ? (
           loading()
         ) : role === "admin" ? (
@@ -155,9 +155,9 @@ function PageContent({ path }: { path: string }) {
           <Checkout />
         ) : ["privacy", "terms"].includes(role) ? (
           <section>
-            <h1>{role}</h1>Registration details are shared with festival
-            administrators and stored in Supabase. Checkout does not process
-            payments.
+            <h1 className="title">{role}</h1>Registration details are shared
+            with festival administrators and stored in Supabase. Checkout does
+            not process payments.
           </section>
         ) : (
           <Public path={path} />

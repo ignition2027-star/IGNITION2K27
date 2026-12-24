@@ -24,7 +24,7 @@ export function Auth({ page }: { page: string }) {
   const reset = page === "reset",
     forgot = page === "forgot";
   return (
-    <section className="split">
+    <section className="split account">
       <div>
         <img width="330" src={m.settings.logo} alt="IGNITION" />
         <h1 className="title">
