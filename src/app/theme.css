@@ -945,13 +945,13 @@ main .tiles article:has(img) {
 
 @media (max-width: 700px) {
   main .tiles.event-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    justify-items: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
   }
   main .event-grid.tiles article:has(img) {
     container-type: inline-size;
-    width: min(100%, 420px);
+    width: 100%;
+    min-height: 184px;
     aspect-ratio: 4 / 5;
     padding: 0;
     background: linear-gradient(150deg, #380d11, #160507);
@@ -961,32 +961,32 @@ main .tiles article:has(img) {
     flex-direction: column;
     height: 100%;
     align-items: stretch;
-    gap: 2.5cqw;
+    gap: 1.8cqw;
   }
   main .event-grid article a img.event-cover {
     flex: none;
-    margin: 0 0 1.5cqw;
+    margin: 0 0 2cqw;
   }
   main .tiles.event-grid article:has(img) :is(h3, p, b) {
     margin-inline: 5cqw;
     line-height: 1.25;
   }
   main .tiles.event-grid article h3 {
-    font: 700 6.5cqw/1.15 Rajdhani, sans-serif;
+    font: 700 clamp(13px, 8.5cqw, 20px)/1.1 Rajdhani, sans-serif;
   }
-  main .tiles.event-grid article p {
-    font-size: 4cqw;
-    color: #e5d4cc;
+  main .tiles.event-grid article p:first-of-type {
+    display: none;
   }
   main .tiles.event-grid article p:last-of-type {
+    font-size: clamp(11px, 6.7cqw, 15px);
     color: #fff0d5;
     font-weight: 600;
   }
   main .tiles.event-grid article:has(img) b {
     margin-top: auto;
-    padding-block: 3cqw 4cqw;
+    padding-block: 2.5cqw 3cqw;
     border-top: 1px solid #ffcd813d;
-    font-size: 4.3cqw;
+    font-size: clamp(11px, 6.8cqw, 15px);
   }
 }
 
