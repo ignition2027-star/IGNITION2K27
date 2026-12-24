@@ -1193,3 +1193,101 @@ main .associations {
     font-size: 19px;
   }
 }
+
+/* Festival lockup */
+.hero .hero-copy {
+  text-align: center;
+}
+.hero .hero-brand-title {
+  margin: 0 auto clamp(8px, 1vw, 18px);
+}
+.hero .eyebrow,
+.hero .date,
+.hero .tagline,
+.hero .actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.hero .eyebrow {
+  font-size: clamp(10px, .86vw, 15px);
+}
+.hero .eyebrow::after {
+  content: "";
+  width: 25px;
+  height: 13px;
+  transform: skew(-22deg);
+  background: repeating-linear-gradient(90deg, #ff3b36 0 5px, transparent 5px 9px);
+}
+.hero .date {
+  gap: 12px;
+  color: #ffe1a1;
+}
+.hero .date::before,
+.hero .date::after {
+  content: "";
+  width: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f8ac40);
+}
+.hero .date::after { transform: scaleX(-1); }
+.hero .tagline {
+  text-transform: uppercase;
+  color: #fff2e8;
+  gap: 1em;
+}
+.hero .tagline span {
+  border-left: 1px solid #ffb34290;
+  padding-left: 1em;
+}
+.hero .actions .button {
+  background: linear-gradient(112deg, #fc242b, #bb051a);
+  box-shadow: inset 0 1px #ff8d78;
+}
+.hero .actions .button:hover { filter: brightness(1.16); }
+.hero .hero-meta {
+  background: linear-gradient(90deg, transparent, #10010499 25% 75%, transparent);
+}
+@media (max-width: 1050px) {
+  .hero .actions .button,
+  .hero .actions .explore-link {
+    font-size: 14px;
+    padding-inline: 14px;
+    gap: 6px;
+  }
+  .hero .actions { gap: 8px; }
+  .hero .tagline { letter-spacing: .06em; }
+}
+@media (max-width: 700px) {
+  main .hero {
+    --focus: 50% 60%;
+    gap: 22px;
+    padding-top: 24px;
+  }
+  .hero .eyebrow {
+    font-size: clamp(9px, 2.5vw, 12px);
+    letter-spacing: .1em;
+  }
+  .hero .date { gap: 8px; font-size: clamp(18px, 5.6vw, 25px); }
+  .hero .date::before, .hero .date::after { flex: 1; }
+  .hero .tagline {
+    font-size: clamp(9px, 2.55vw, 13px);
+    margin: 10px 0 20px;
+  }
+  .hero .actions .button,
+  .hero .actions .explore-link {
+    font-size: clamp(12px, 3.6vw, 16px);
+    padding-inline: 7px;
+    letter-spacing: .025em;
+  }
+  .hero .explore-link span:last-child { font-size: 16px; }
+  .hero .mascot-stage { height: clamp(210px, 31svh, 320px); }
+  .hero .hero-meta { width: 100%; gap: 10px; }
+  .hero .starts > span {
+    display: block;
+    font-size: 10px;
+    letter-spacing: .2em;
+    color: #ffc777;
+  }
+  .hero-meta .starts { flex-direction: column; gap: 8px; }
+}

@@ -26,22 +26,22 @@ function eventCover(event: Contest, width: 768 | 1920) {
 }
 
 function Clock() {
-  const ready = useFest((state) => state.ready);
-  const [now, tick] = useState(Date.now);
+  const [now, tick] = useState<number | null>(null);
   useEffect(() => {
+    tick(Date.now());
     const id = setInterval(() => tick(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
   const t = Math.max(
     0,
-    Math.floor((Date.parse("2027-01-07T00:00:00+05:30") - now) / 1000),
+    Math.floor((Date.parse("2027-01-07T00:00:00+05:30") - (now ?? 0)) / 1000),
   );
   return (
     <div className="clock">
       {["Days", "Hours", "Minutes", "Seconds"].map((s, i) => (
         <div key={s}>
           <b>
-            {ready
+            {now !== null
               ? String(
                   Math.floor(t / [86400, 3600, 60, 1][i]) %
                     [Infinity, 24, 60, 60][i],
@@ -366,7 +366,9 @@ export function Public({ path }: { path: string }) {
                 <CalendarDays />
                 07–08 JANUARY 2027
               </div>
-              <p className="tagline">A TWO-DAY NATIONAL LEVEL TECH FEST</p>
+              <p className="tagline">
+                National Tech Fest <span>2 Days</span> <span>{events.length} Events</span>
+              </p>
               <div className="actions">
                 <button
                   className="button"
