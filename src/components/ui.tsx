@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import Link from "next/link";
 import { toPng } from "html-to-image";
 import { QRCodeSVG } from "qrcode.react";
 import { isValid, passLink, type PassEntry } from "./passes";
+import { eventCover, retryCover } from "./catalogUtils";
+import { usePosterHue } from "./posterHue";
 import { useFest } from "../stores/festival";
 export const person = "name,email,mobile,college,branch,year";
 const optional = [
@@ -221,6 +223,8 @@ export function Form({
                   }
                   minLength={pass && fields.includes("confirm") ? 8 : 1}
                   min={0}
+                  // Saved deadlines include seconds, which the default step rejects.
+                  step={k === "deadline" ? 1 : undefined}
                   max={num ? 100000 : undefined}
                   type={
                     pass && !show
@@ -278,6 +282,8 @@ export function Pass({
   const { m } = useFest(),
     e = m.events.find((x) => x.id === r.event),
     [note, N] = useState("");
+  const cover = e && eventCover(e, 768),
+    hue = usePosterHue(cover);
   const state =
     r.status === "Cancelled"
       ? "Cancelled"
@@ -290,18 +296,29 @@ export function Pass({
           : "Pending";
   return (
     <article className="pass-card">
-      <div className="ticket" id={"pass" + r.id}>
-        <header>
-          <img width="180" src={m.settings.logo} alt="IGNITION 2K27" />
-          <b>{cert ? r.certificate + " certificate" : "Digital pass"}</b>
-        </header>
-        <div className="ticket-body">
-          <div>
-            {!cert && (
-              <span className="pass-state" data-state={state}>
-                {state}
-              </span>
-            )}
+      <div
+        className="ticket"
+        id={"pass" + r.id}
+        style={{ "--hue": hue } as CSSProperties}
+        data-state={state}
+      >
+        <div className="ticket-main">
+          {e && (
+            <img
+              className="ticket-cover"
+              src={cover}
+              alt=""
+              width="768"
+              height="432"
+              onError={(ev) => retryCover(ev.currentTarget, e, 768)}
+            />
+          )}
+          <div className="ticket-details">
+            <img
+              className="ticket-logo"
+              src={m.settings.logo}
+              alt="IGNITION 2K27"
+            />
             <h2>{e?.name || "Event"}</h2>
             <p className="pass-name">{r.name}</p>
             {(r.team || r.members.length > 0) && (
@@ -324,14 +341,27 @@ export function Pass({
               ))}
             </dl>
           </div>
+        </div>
+        <div className="ticket-stub">
+          <b>
+            {cert ? r.certificate : "Digital"}{" "}
+            <span>{cert ? "certificate" : "pass"}</span>
+          </b>
           {!cert && r.status !== "Cancelled" && (
-            <div className="pass-qr">
-              <QRCodeSVG value={r.id} size={148} marginSize={2} />
-              <strong>{r.id}</strong>
-            </div>
+            <QRCodeSVG
+              value={r.id}
+              size={148}
+              marginSize={1}
+              bgColor="#fbf6ec"
+            />
+          )}
+          <strong>{r.id}</strong>
+          {!cert && (
+            <span className="pass-state" data-state={state}>
+              {state}
+            </span>
           )}
         </div>
-        {cert && <strong>{r.id}</strong>}
       </div>
       <div className="pass-actions">
         <button
@@ -339,10 +369,14 @@ export function Pass({
             try {
               const a = document.createElement("a");
               a.download = r.id + ".png";
-              a.href = await toPng(document.getElementById("pass" + r.id)!, {
-                pixelRatio: 2,
-                style: { margin: "0" },
-              });
+              const save = () =>
+                toPng(document.getElementById("pass" + r.id)!, {
+                  pixelRatio: 2,
+                  style: { margin: "0" },
+                });
+              // Safari can leave the poster out of the first image it makes.
+              if (navigator.vendor.startsWith("Apple")) await save();
+              a.href = await save();
               a.click();
             } catch {
               window.print();

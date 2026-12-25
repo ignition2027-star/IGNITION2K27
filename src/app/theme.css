@@ -106,8 +106,7 @@ button:disabled {
   margin: 28px 0;
 }
 article,
-.panel,
-.ticket {
+.panel {
   background: #151515;
   border: 1px solid #333;
   padding: 22px;
@@ -241,16 +240,6 @@ aside a {
 }
 .metrics b {
   font-size: 30px;
-}
-.ticket {
-  background:
-    linear-gradient(105deg, #080808 40%, #08080888),
-    url("/generated/lion.webp") right center/contain no-repeat;
-  border: 1px solid #d4a345;
-}
-.ticket svg {
-  background: white;
-  margin-top: 10px;
 }
 .feedback {
   position: sticky;
@@ -403,6 +392,10 @@ footer {
     position: absolute;
     inset: 0 0 auto;
     print-color-adjust: exact;
+  }
+  /* Paper always gets the wide ticket, placed at the top of the page. */
+  .interior .pass-card {
+    container-type: normal;
   }
 }
 
@@ -2450,10 +2443,6 @@ main .associations {
   .desk .work .panel {
     padding: 14px;
   }
-  .desk .work .ticket {
-    width: 100%;
-    padding: 12px;
-  }
 }
 .desk .admin-charts .recharts-responsive-container {
   overflow: clip;
@@ -2791,116 +2780,184 @@ main .associations {
 
 /* Digital pass */
 .interior .pass-card {
-  max-width: 720px;
+  container-type: inline-size;
+  max-width: 780px;
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
 }
-.interior .pass-card .ticket {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 14px;
+/* --hue comes from the event poster. */
+.ticket {
+  --ink: #141210;
+  --paper: #fbf6ec;
+  --panel: hsl(var(--hue) 48% 11%);
+  --stripe: hsl(var(--hue) 82% 47%);
+  --accent: hsl(var(--hue) 82% 33%);
+  --title: hsl(var(--hue) 92% 74%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  font-size: 14px;
   color: #fff;
-  background: linear-gradient(120deg, #2b0709, #120405 60%, #3a0a0c);
 }
-.ticket header {
-  position: static;
+.ticket[data-state="Cancelled"] .ticket-cover {
+  filter: grayscale(1);
+}
+.ticket-main,
+.ticket-stub {
+  --cut: 20px;
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+}
+.ticket-main {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: auto;
-  padding: 14px 22px;
-  background: linear-gradient(100deg, #7d0a12, #3d0609);
-  border-bottom: 2px dashed #d4a34588;
-}
-.ticket header img {
-  width: 130px;
-  margin: 0;
-}
-.ticket header b {
-  font:
-    700 16px Rajdhani,
-    sans-serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #ffd284;
-}
-.ticket-body {
-  display: flex;
-  justify-content: space-between;
-  gap: 22px;
-  padding: 20px 22px 22px;
-}
-.ticket-body > div:first-child {
-  flex: 1;
+  flex-direction: column;
   min-width: 0;
+  background: var(--panel);
+}
+.interior .ticket .ticket-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  object-fit: cover;
+}
+.ticket-details {
+  position: relative;
+  flex: 1;
+  margin-top: -14px;
+  padding: 28px 26px 20px;
+  background: linear-gradient(var(--stripe) 20px, var(--panel) 0);
+  clip-path: polygon(0 12px, 38% 0, 43% 9px, 100% 1px, 100% 100%, 0 100%);
+}
+.interior .ticket .ticket-logo {
+  float: right;
+  width: 128px;
+  height: auto;
+  margin: 4px 0 8px 14px;
 }
 .interior .ticket h2 {
-  margin: 12px 0 4px;
-  font-size: 28px;
-  line-height: 1.1;
+  margin: 2px 0 4px;
+  font:
+    800 21px/1.05 "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--title);
 }
 .ticket p {
-  margin: 4px 0;
-  color: #f0d9d2;
+  margin: 2px 0;
+  color: #e9e0d3;
   overflow-wrap: anywhere;
 }
 .ticket .pass-name {
-  font-size: 18px;
-  font-weight: 700;
+  font:
+    800 28px/1.05 "Barlow Condensed",
+    sans-serif;
   color: #fff;
 }
 .ticket dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 26px;
-  margin: 18px 0 0;
+  gap: 8px 24px;
+  margin: 10px 0 0;
 }
 .ticket dt {
   font-size: 12px;
-  color: #d9a99c;
+  color: #c9bdab;
 }
 .ticket dd {
-  margin: 2px 0 0;
-  font-weight: 700;
+  margin: 1px 0 0;
+  font-weight: 600;
 }
-.pass-qr {
-  flex: none;
+.ticket-stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 16px;
   text-align: center;
+  color: var(--ink);
+  background: var(--paper);
 }
-.interior .ticket .pass-qr svg {
+/* Perforation between the ticket and its stub */
+.ticket-stub::before {
+  content: "";
+  position: absolute;
+  inset: 24px auto 24px 0;
+  border-left: 3px dashed var(--ink);
+}
+.ticket-stub b {
+  font:
+    800 30px/0.9 "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.ticket-stub b span {
   display: block;
-  margin: 0 auto 8px;
-  border-radius: 8px;
+  color: var(--ink);
 }
-.pass-qr strong {
+.interior .ticket-stub svg {
+  display: block;
+  width: 156px;
+  height: 156px;
+  margin: 0;
+}
+.ticket-stub strong {
   font-size: 15px;
-  letter-spacing: 0.04em;
-  color: #ffd284;
-}
-.ticket > strong {
-  display: block;
-  padding: 0 22px 20px;
-  color: #ffd284;
+  letter-spacing: 0.03em;
 }
 .pass-state {
-  display: inline-block;
   padding: 4px 12px;
-  border: 1px solid #e0a04c;
-  border-radius: 99px;
+  border-radius: 4px;
   font-size: 13px;
-  font-weight: 700;
-  color: #ffd284;
+  font-weight: 600;
+  color: #fff;
+  background: #8a4b00;
 }
 .pass-state:is([data-state="Confirmed"], [data-state="Checked in"]) {
-  border-color: #4fb887;
-  color: #8ff0c0;
+  background: #0b6b45;
 }
 .pass-state[data-state="Cancelled"] {
-  border-color: #ff8379;
-  color: #ffb4a6;
+  background: #a31515;
+}
+@container (max-width: 560px) {
+  .ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ticket-details {
+    padding: 28px 20px 20px;
+  }
+  .interior .ticket .ticket-logo {
+    width: 104px;
+  }
+  .ticket-stub {
+    padding: 24px 16px;
+  }
+  .ticket-stub::before {
+    inset: 0 24px auto;
+    border-top: 3px dashed var(--ink);
+    border-left: 0;
+  }
+  .ticket-stub b span {
+    display: inline;
+  }
+  .interior .ticket-stub svg {
+    width: 190px;
+    height: 190px;
+  }
 }
 .pass-actions {
   display: flex;
@@ -2912,7 +2969,7 @@ main .associations {
   margin: 0;
 }
 .pass-note {
-  max-width: 720px;
+  max-width: 780px;
   padding: 12px 16px;
   border-left: 3px solid #e0a04c;
   background: #2a1309;
@@ -2922,7 +2979,7 @@ main .associations {
   background: #0b2419;
 }
 .pass-lookup {
-  max-width: 720px;
+  max-width: 780px;
 }
 .pass-lookup input {
   width: 100%;
@@ -2975,17 +3032,6 @@ main .associations {
   letter-spacing: 0.08em;
 }
 @media (max-width: 540px) {
-  .ticket-body {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 16px;
-  }
-  .ticket header {
-    padding: 12px 16px;
-  }
-  .ticket header img {
-    width: 110px;
-  }
   .team-form fieldset {
     grid-template-columns: 100%;
   }

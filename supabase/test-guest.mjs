@@ -44,9 +44,11 @@ create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'
     (await pg.query("select ignite_pass($1) as p", [id])).rows[0].p;
   const catalog = (await rows("select data from ignite_catalog"))[0].data;
   assert.equal(catalog.events.length, 27);
+  // Administrators edit event details later, so only the event list must match.
+  const ids = (list) => list.map((e) => e.id);
   assert.deepEqual(
-    catalog.events,
-    JSON.parse(fs.readFileSync("src/data/catalog.json")).events,
+    ids(catalog.events),
+    ids(JSON.parse(fs.readFileSync("src/data/catalog.json")).events),
   );
   await assert.rejects(submit({ event: "the-barter-race" }), /Invalid team/);
   await assert.rejects(submit({ event: "invalid" }), /Event unavailable/);
@@ -116,6 +118,23 @@ set role anon;`);
     send({ n: 901, receipt: null }, free),
     /Invalid registration/,
   );
+  // ANITS students must use their college address. Other colleges may use any.
+  const from = (college, email) =>
+    pg.query("select ignite_register_pass($1::jsonb,$2::jsonb,$3)", [
+      JSON.stringify({
+        name: "Test",
+        mobile: String(++person + 5000).padStart(10, "0"),
+        email,
+        college,
+        branch: "Test",
+        year: "1",
+      }),
+      JSON.stringify([{ members: [], ...free, event: "unscripted" }]),
+      crypto.randomUUID(),
+    ]);
+  await assert.rejects(from("ANITS", "a@gmail.com"), /ANITS college email/);
+  await from("ANITS", "a@anits.edu.in");
+  await from("Other College", "b@gmail.com");
   const duo = await submit({
     event: "the-barter-race",
     team: "Duo",
@@ -150,12 +169,12 @@ set role anon;`);
   );
   assert.deepEqual(
     records.map((x) => x.data.amount),
-    [0, 0, 60, 100, 300],
+    [0, 0, 0, 0, 60, 100, 300],
   );
   assert(
     records.every(
       ({ data: x }) =>
-        x.paid === (x.event === "mock-parliament") &&
+        x.paid === ["mock-parliament", "unscripted"].includes(x.event) &&
         x.status === (x.paid ? "Confirmed" : "Pending"),
     ),
   );
