@@ -1,6 +1,7 @@
 import type { Contest, Model } from "../data/demo";
 export function available(e: Contest, m: Model) {
   return (
+    !(e.id === "cad-workshop" && !e.fee) &&
     !m.settings.closed &&
     !e.closed &&
     !e.hidden &&

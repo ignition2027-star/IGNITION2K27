@@ -130,13 +130,7 @@ function PageContent({ path }: { path: string }) {
           onClick={() => setMenu(false)}
         >
           Register
-          {m.cart.length ? (
-            <span aria-label={m.cart.length + " selected events"}>
-              {m.cart.length}
-            </span>
-          ) : (
-            <ArrowUpRight size={18} aria-hidden="true" />
-          )}
+          <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       </header>
       {error && (
@@ -156,8 +150,7 @@ function PageContent({ path }: { path: string }) {
         ) : ["privacy", "terms"].includes(role) ? (
           <section>
             <h1 className="title">{role}</h1>Registration details are shared
-            with festival administrators and stored in Supabase. Checkout does
-            not process payments.
+            with festival administrators and stored in Supabase. For paid events, organizers verify the UPI reference you submit. Never share your PIN.
           </section>
         ) : (
           <Public path={path} />

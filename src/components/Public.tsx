@@ -109,7 +109,7 @@ export function Public({ path }: { path: string }) {
       {[
         [
           "How do I register?",
-          "Choose events, enter your details and submit your registration. No account is required.",
+          "Choose one event, enter your details and submit your registration. No account is required.",
         ],
         ["Who is eligible?", "Eligibility will be published with each event."],
         [
@@ -118,7 +118,7 @@ export function Public({ path }: { path: string }) {
         ],
         [
           "Is payment required?",
-          "Fees are listed by event. No money is collected online.",
+          "Free events need no payment. For paid events, scan the event QR and submit your 12-digit UPI reference for organizer verification.",
         ],
         ["Will I get a certificate?", "Official eligibility is TBA."],
         ["How can I get help?", m.settings.email],
@@ -289,7 +289,10 @@ export function Public({ path }: { path: string }) {
       { label: "Participation", value: team, Icon: Users },
       {
         label: "Entry fee",
-        value: e.feeLabel || "₹" + e.fee,
+        value:
+          e.id === "cad-workshop" && !e.fee
+            ? "Fee pending"
+            : e.feeLabel || "₹" + e.fee,
         Icon: IndianRupee,
       },
       { label: "Prize", value: e.prize, Icon: Trophy },
@@ -343,8 +346,8 @@ export function Public({ path }: { path: string }) {
             className="button event-register"
             disabled={!open}
             onClick={() => {
-              update({ cart: Array.from(new Set([...m.cart, e.id])) });
-              router.push("/register");
+              update({ cart: [e.id] });
+              router.push("/checkout");
             }}
           >
             {open ? (
@@ -485,7 +488,7 @@ export function Public({ path }: { path: string }) {
         )}
         <h1 className={path === "events" ? "events-heading" : "title"}>
           {category?.name ||
-            (path === "register" ? "Select events" : "Explore events")}
+            (path === "register" ? "Choose one event" : "Explore events")}
         </h1>
         {category?.description && <p>{category.description}</p>}
         {!home && (
@@ -552,20 +555,13 @@ export function Public({ path }: { path: string }) {
                 </Link>
                 {path === "register" && "size" in x && (
                   <button
-                    aria-pressed={m.cart.includes(x.id)}
                     disabled={!available(x as Contest, m)}
-                    onClick={() =>
-                      update({
-                        cart: m.cart.includes(x.id)
-                          ? m.cart.filter((i) => i !== x.id)
-                          : [...m.cart, x.id],
-                      })
-                    }
+                    onClick={() => {
+                      update({ cart: [x.id] });
+                      router.push("/checkout");
+                    }}
                   >
-                    {m.cart.includes(x.id)
-                      ? "Remove"
-                      : "Add · " +
-                        ((x as Contest).feeLabel || "₹" + (x as Contest).fee)}
+                    {available(x as Contest, m) ? "Register now →" : "Closed"}
                   </button>
                 )}
               </article>
@@ -573,17 +569,7 @@ export function Public({ path }: { path: string }) {
           </div>
         )}
         {!cards.length && <Empty />}
-        {path === "register" && (
-          <div className="basket">
-            <span aria-live="polite">
-              Selected ·{" "}
-              {m.cart
-                .map((i) => events.find((x) => x.id === i)?.name)
-                .join(", ") || "None"}{" "}
-            </span>
-            {!!m.cart.length && <A to="checkout">Continue →</A>}
-          </div>
-        )}
+
         {home && <A to="events">View all events</A>}
       </section>
       {home && (

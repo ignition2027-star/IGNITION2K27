@@ -9,6 +9,7 @@ export function Checkout() {
     [p, profile] = useState(m.profile),
     [receipt, finish] = useState(""),
     [note, N] = useState(""),
+    [utr, setUtr] = useState(""),
     [audience, setAudience] = useState("Internal");
   const items = m.events.filter((e) => m.cart.includes(e.id)),
     group = items.filter((e) => e.size !== 1);
@@ -26,7 +27,7 @@ export function Checkout() {
         <A to="events">Browse events</A>
       </section>
     );
-  if (!items.length)
+  if (items.length !== 1)
     return (
       <section>
         <h1 className="title">Your selection</h1>
@@ -34,9 +35,35 @@ export function Checkout() {
         <A to="register">Choose events</A>
       </section>
     );
+  const event = items[0];
+  const cadPending = event.id === "cad-workshop" && !event.fee;
+  const amount =
+    event.id === "idea-hackathon" && audience === "External"
+      ? 100
+      : event.fee *
+        (/per person/i.test(event.feeLabel || "")
+          ? teams[event.id]?.length || 1
+          : 1);
+  const blocked = cadPending || (amount > 0 && !event.paymentQr);
+  if (cadPending || (event.fee > 0 && !event.paymentQr))
+    return (
+      <section>
+        <h1 className="title">{event.name}</h1>
+        <p role="status">
+          {cadPending
+            ? "Workshop fee pending."
+            : "The organizer has not added the payment QR yet."}{" "}
+          Registration is paused. Please check back before paying.
+        </p>
+        <A to="register">Choose another event</A>
+      </section>
+    );
   async function submit() {
     if (items.some((e) => !available(e, m)))
       return N("An event has closed. Please edit your selection.");
+    if (blocked) return;
+    if (amount > 0 && !/^\d{12}$/.test(utr))
+      return N("Enter the 12-digit UPI reference number.");
     if (!db) {
       finish("preview");
       return;
@@ -46,15 +73,22 @@ export function Checkout() {
       team: teams[e.id]?.[0] || "",
       members: teams[e.id]?.slice(1) || [],
       audience,
+      amount,
+      utr: amount > 0 ? utr : null,
     }));
     try {
-      const { data, error } = await db.rpc("ignite_register", {
-        participant: p,
-        selections,
-      });
+      const { data, error } = await db.rpc(
+        amount > 0 ? "ignite_register_paid" : "ignite_register",
+        {
+          participant: p,
+          selections,
+        },
+      );
       if (error || !data)
         return N(
-          "Registration could not be completed. Check availability and your details.",
+          amount > 0
+            ? "Registration not confirmed. Check your UTR and contact the organizer before paying again."
+            : "Registration could not be completed. Check availability and your details.",
         );
       finish(data);
       update({ cart: [] });
@@ -171,18 +205,67 @@ export function Checkout() {
                   Idea Hackathon affiliation
                   <select
                     value={audience}
-                    onChange={(ev) => setAudience(ev.target.value)}
+                    onChange={(ev) => {
+                      setAudience(ev.target.value);
+                      setUtr("");
+                      N("");
+                    }}
                   >
                     <option value="Internal">Internal · Free</option>
                     <option value="External">External · ₹100</option>
                   </select>
                 </label>
               )}
-              <Form
-                fields="terms"
-                submit={db ? "Submit registration" : "Preview submission"}
-                save={submit}
-              />
+              {blocked ? (
+                <p role="alert">
+                  {cadPending
+                    ? "The organizer has not set the workshop fee yet."
+                    : "Payment QR unavailable. Please contact the organizer."}{" "}
+                  Registration is paused. Do not pay.
+                </p>
+              ) : (
+                <>
+                  {amount > 0 && (
+                    <div className="panel payment-review">
+                      <h3>Pay ₹{amount} via UPI</h3>
+                      <p>
+                        {event.name} · Scan or save this QR. Check the recipient
+                        before paying.
+                      </p>
+                      <img
+                        width="260"
+                        src={event.paymentQr}
+                        alt={"UPI payment QR for " + event.name}
+                      />
+                      <a href={event.paymentQr} download={event.id + "-qr"}>
+                        Save QR
+                      </a>
+                      <label>
+                        UPI reference number (UTR)
+                        <input
+                          value={utr}
+                          inputMode="numeric"
+                          maxLength={12}
+                          placeholder="12 digits"
+                          onChange={(ev) => {
+                            setUtr(ev.target.value.trim());
+                            N("");
+                          }}
+                        />
+                      </label>
+                      <p>
+                        Organizers will verify your payment. Never share your
+                        UPI PIN.
+                      </p>
+                    </div>
+                  )}
+                  <Form
+                    fields="terms"
+                    submit={db ? "Submit registration" : "Preview submission"}
+                    save={submit}
+                  />
+                </>
+              )}
               <p role="alert">{note}</p>
             </>
           )}
@@ -193,12 +276,19 @@ export function Checkout() {
           )}
         </div>
         <article>
-          <h2>Selected events</h2>
+          <h2>Selected event</h2>
           {items.map((e) => (
             <div key={e.id}>
               <h3>{e.name}</h3>
               <p>
-                {e.day} · {e.feeLabel || "₹" + e.fee}
+                {e.day} ·{" "}
+                {cadPending
+                  ? "Fee pending"
+                  : step === 3
+                    ? amount
+                      ? "₹" + amount
+                      : "Free"
+                    : e.feeLabel || "₹" + e.fee}
               </p>
               <p>{teams[e.id]?.join(" · ")}</p>
               <button
@@ -211,7 +301,7 @@ export function Checkout() {
               </button>
             </div>
           ))}
-          <A to="register">Edit selection</A>
+          <A to="register">Choose another event</A>
         </article>
       </div>
     </section>

@@ -8,6 +8,7 @@ export interface Category {
 }
 export interface Contest extends Category {
   thumbnail?: string;
+  paymentQr?: string;
   category: string;
   feeLabel?: string;
   mode?: string;
@@ -38,6 +39,7 @@ export interface Entry extends Person {
   status: string;
   paid: boolean;
   amount: number;
+  utr?: string;
   audience?: string;
   feeLabel?: string;
   order: string;

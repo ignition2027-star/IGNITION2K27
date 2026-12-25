@@ -306,7 +306,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                   }
                   fields={
                     collection === "events"
-                      ? "name,category,image,description,rules,fee,feeLabel,size,limit,deadline,day,time,venue,hidden,closed"
+                      ? "name,category,image,description,rules,fee,feeLabel,paymentQr,size,limit,deadline,day,time,venue,hidden,closed"
                       : collection === "categories"
                         ? "name,image,description,hidden"
                         : collection === "staff"
@@ -335,6 +335,12 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                       )
                     )
                       return;
+                    if (
+                      collection === "events" &&
+                      +v.fee > 0 &&
+                      v.feeLabel === "Free"
+                    )
+                      v.feeLabel = "₹" + v.fee;
                     if (+v.limit && +v.size > +v.limit)
                       return N("Team size exceeds capacity");
                     const item = {
@@ -538,6 +544,12 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                   </p>
                   <details>
                     <summary>Participant & payment details</summary>
+                    {r.utr && (
+                      <p>
+                        UPI UTR · <strong>{r.utr}</strong> · Check ₹{r.amount}{" "}
+                        in the receiving account before confirming.
+                      </p>
+                    )}
                     {r.feeLabel} {r.audience} · {r.email} · {r.college} ·{" "}
                     {r.branch} · {r.mobile}
                     <p>
@@ -585,10 +597,23 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                       value={r.status}
                       onChange={(ev) => {
                         const status = ev.target.value;
+                        if (
+                          status === "Confirmed" &&
+                          r.utr &&
+                          !confirm(
+                            "Verified ₹" +
+                              r.amount +
+                              " received for UTR " +
+                              r.utr +
+                              "?",
+                          )
+                        )
+                          return;
                         let amount = r.amount;
                         if (
                           status === "Confirmed" &&
-                          r.event === "cad-workshop"
+                          r.event === "cad-workshop" &&
+                          !r.amount
                         ) {
                           const input = prompt(
                             "Enter the confirmed CAD workshop fee in rupees",

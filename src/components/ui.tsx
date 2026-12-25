@@ -18,6 +18,7 @@ const labels: Record<string, string> = {
   size: "Maximum team size (1 for solo, 0 for flexible teams)",
   limit: "Participant capacity (0 if unspecified)",
   fee: "Fee in ₹",
+  paymentQr: "Payment QR · public PNG or JPEG, up to 150 KB",
   feeLabel: "Public fee description",
   alerts: "Show announcements",
   image: "Cover image URL",
@@ -44,11 +45,18 @@ export function Form({
 }) {
   const {
     register,
+    setValue,
+    clearErrors,
     handleSubmit,
     control,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<Fields>({ defaultValues: defaults as Fields });
+  const qr = useWatch({
+    control,
+    name: "paymentQr",
+    disabled: !fields.includes("paymentQr"),
+  });
   const password = useWatch({
     control,
     name: "password",
@@ -65,7 +73,14 @@ export function Form({
             v[k] = v[k].trim();
           if (
             (!v[k] &&
-              !["time", "venue", "deadline", "event", "image"].includes(k)) ||
+              ![
+                "time",
+                "venue",
+                "deadline",
+                "event",
+                "image",
+                "paymentQr",
+              ].includes(k)) ||
             (k === "email" && !z.email().safeParse(v[k]).success) ||
             (k === "confirm" && v.confirm !== v.password) ||
             (k === "mobile" && !/^\d{10}$/.test(v.mobile)) ||
@@ -82,6 +97,45 @@ export function Form({
       })}
     >
       {fields.split(",").map((k) => {
+        if (k === "paymentQr")
+          return (
+            <div key={k}>
+              <label>
+                {labels[k]}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={async (ev) => {
+                    const file = ev.target.files?.[0];
+                    if (!file) return;
+                    ev.target.value = "";
+                    if (
+                      file.size > 150000 ||
+                      !["image/png", "image/jpeg"].includes(file.type)
+                    )
+                      return setError(k, {
+                        message: "Choose a PNG or JPEG under 150 KB",
+                      });
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      setValue(k, String(reader.result));
+                      clearErrors(k);
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </label>
+              {qr && (
+                <>
+                  <img width="160" src={qr} alt="Current payment QR" />
+                  <button type="button" onClick={() => setValue(k, "")}>
+                    Remove QR
+                  </button>
+                </>
+              )}
+              {errors[k] && <small role="alert">{errors[k]?.message}</small>}
+            </div>
+          );
         const check = [
             "terms",
             "remember",
