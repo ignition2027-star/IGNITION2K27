@@ -13,10 +13,6 @@ const branches = [
   "Information Technology (IT)",
   "Mechanical Engineering (ME)",
   "Cyber Security",
-  "BBA",
-  "BCA",
-  "B.Sc",
-  "B.Com",
 ];
 const years = [
   "1st year",
