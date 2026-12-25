@@ -3054,3 +3054,25 @@ main .associations {
     gap: 5px;
   }
 }
+.checkout-flow .participant-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.participant-form .wide,
+.participant-form > div:first-child {
+  grid-column: 1/-1;
+}
+.participant-form select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.participant-form [role="alert"] {
+  color: #ffbc92;
+}
+@media (max-width: 540px) {
+  .checkout-flow .participant-form {
+    grid-template-columns: 100%;
+  }
+}

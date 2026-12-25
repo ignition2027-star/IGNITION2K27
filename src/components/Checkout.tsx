@@ -1,21 +1,13 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { db, useFest } from "../stores/festival";
-import { A, Form, person } from "./ui";
+import { ParticipantForm } from "./ParticipantForm";
+import { validCollegeEmail } from "./college";
+import { A, Form } from "./ui";
 import { available, remaining } from "./availability";
 import { eventCover, retryCover } from "./catalogUtils";
 import { fetchPass, newReceipt, rememberPass } from "./passes";
-const years = [
-  ["", "Select year"],
-  ...[
-    "1st year",
-    "2nd year",
-    "3rd year",
-    "4th year",
-    "Postgraduate",
-    "Other",
-  ].map((y) => [y, y]),
-];
+
 type Member = { name: string; email: string };
 type Draft = {
   event: string;
@@ -43,6 +35,8 @@ function readDraft(event: string, p: Record<string, string>): Draft {
   try {
     const old = JSON.parse(sessionStorage.getItem(draftKey) || "null");
     if (!old) return fresh;
+    if (!old.p?.college || !validCollegeEmail(old.p.college, old.p.email))
+      return { ...fresh, p: old.p || p };
     return old.event === event
       ? { ...fresh, ...old }
       : { ...fresh, p: old.p || p };
@@ -245,11 +239,8 @@ function Registration({ id }: { id: string }) {
       <div className="split">
         <div>
           {step === 1 && (
-            <Form
-              fields={person}
+            <ParticipantForm
               defaults={p}
-              options={{ year: years }}
-              submit="Continue"
               save={(v) => put({ p: { ...p, ...v }, step: solo ? 3 : 2 })}
             />
           )}
