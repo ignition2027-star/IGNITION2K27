@@ -8,8 +8,10 @@ import {
   IndianRupee,
   BookOpen,
   ListChecks,
-  Scale,
   Mail,
+  Search,
+  ArrowDownAZ,
+  ArrowRight,
   ChevronRight,
   Cog,
   Trophy,
@@ -29,11 +31,20 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { A, Filter, Form, Empty } from "./ui";
-import { useFest } from "../stores/festival";
+import { useFest, useLive } from "../stores/festival";
 import type { Contest } from "../data/demo";
 import { available, registrationLabel } from "./availability";
 import { options } from "./formUtils";
-import { Associations, ClubCards } from "./Associations";
+import { Associations, ClubCards, ClubMark } from "./Associations";
+import {
+  EventCard,
+  EventFeature,
+  eventAbout,
+  eventKind,
+  feeText,
+  publicState,
+  StateChip,
+} from "./EventCard";
 import {
   clubName,
   dayOrder,
@@ -105,7 +116,8 @@ function Clock() {
   );
 }
 export function Public({ path }: { path: string }) {
-  const { m, update } = useFest(),
+  const { m, ready, update } = useFest(),
+    live = useLive(),
     router = useRouter();
   const searchParams = useSearchParams();
   const [query, Q] = useState(""),
@@ -121,8 +133,10 @@ export function Public({ path }: { path: string }) {
   const id = path.split("/")[1],
     category = categories.find((c) => c.id === id),
     e = events.find((x) => x.id === id);
-  const match = (s: string) =>
-    s.toLowerCase().includes(query.trim().toLowerCase());
+  const nameOf = (event: Contest) => {
+    const club = categories.find((c) => c.id === event.category);
+    return club && clubName(club);
+  };
   const contact = (
     <p>
       <a href={"mailto:" + m.settings.email}>{m.settings.email}</a> ·{" "}
@@ -179,7 +193,11 @@ export function Public({ path }: { path: string }) {
   );
   const sponsors = (
     <section className="sponsor-tiers">
-      <h2 className="title">Sponsors & partners</h2>
+      {path === "sponsors" ? (
+        <h1 className="title">Sponsors & partners</h1>
+      ) : (
+        <h2 className="title">Sponsors & partners</h2>
+      )}
       <div className="tiles">
         {[
           { name: "Title Sponsor", Icon: Crown },
@@ -189,17 +207,28 @@ export function Public({ path }: { path: string }) {
         ].map(({ name, Icon }) => (
           <article key={name}>
             <Icon size={32} />
-            <h3>{name}</h3>To be announced
+            <h3>{name}</h3>
+            <span>To be announced</span>
           </article>
         ))}
       </div>
-      <A to="contact?subject=sponsorship">Sponsorship enquiry</A>
+      <div className="sponsor-call">
+        <div>
+          <h3>Support IGNITION 2K27</h3>
+          <p>Write to the organizers to discuss a sponsorship.</p>
+        </div>
+        <A to="contact?subject=sponsorship">Sponsorship enquiry</A>
+      </div>
     </section>
   );
   const about = (
     <section className="split about-fest">
       <div>
-        <h2 className="title">About Ignition</h2>
+        {path === "about" ? (
+          <h1 className="title">About Ignition</h1>
+        ) : (
+          <h2 className="title">About Ignition</h2>
+        )}
         <p>
           On 7 and 8 January 2027, the Department of Mechanical Engineering at
           Anil Neerukonda Institute of Technology and Sciences (ANITS) brings
@@ -326,28 +355,56 @@ export function Public({ path }: { path: string }) {
     return (
       <section className="agenda">
         <h1 className="title">Event schedule</h1>
+        <p className="lead">
+          Open an event for its time, venue and registration.
+        </p>
         <div className="tools">
           <Filter label="dates" values={options(dates)} value={day} set={D} />
           <Filter
-            label="categories"
+            label="clubs"
             values={categories.map((c) => [c.id, clubName(c)])}
             value={cat}
             set={C}
           />
         </div>
         {days.length ? (
-          days.map(([date, list]) => (
-            <div className="agenda-day" key={date}>
-              <h2>{date === "TBA" ? "Date to be announced" : date}</h2>
-              {list.map((x) => (
-                <Link className="line" href={"/events/" + x.id} key={x.id}>
-                  <b>{x.time || "Time TBA"}</b>
-                  <h3>{x.name}</h3>
-                  {x.venue || "Venue TBA"} <span>View event →</span>
-                </Link>
-              ))}
-            </div>
-          ))
+          days.map(([date, list]) => {
+            const [, dates, month] =
+              date.match(/^([\d–\s-]+)\s+([a-z].*)$/i) || [];
+            return (
+              <div className="agenda-day" key={date}>
+                <h2>
+                  {dates ? (
+                    <>
+                      <b>{dates}</b> <span>{month}</span>
+                    </>
+                  ) : (
+                    <span>
+                      {date === "TBA" ? "Date to be announced" : date}
+                    </span>
+                  )}
+                </h2>
+                <ul>
+                  {list.map((x) => (
+                    <li key={x.id}>
+                      <Link className="slot" href={"/events/" + x.id}>
+                        <div>
+                          <h3>{x.name}</h3>
+                          <p>
+                            {[nameOf(x), x.time, x.venue]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        </div>
+                        {live && <StateChip state={registrationLabel(x, m)} />}
+                        <ArrowRight size={18} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })
         ) : (
           <Empty />
         )}
@@ -356,7 +413,7 @@ export function Public({ path }: { path: string }) {
   }
   if (e) {
     const state = registrationLabel(e, m);
-    const open = state === "Open";
+    const open = live && state === "Open";
     const club = categories.find((c) => c.id === e.category);
     const team =
       e.size === 0
@@ -373,33 +430,21 @@ export function Public({ path }: { path: string }) {
       { label: "Participation", value: team, Icon: Users },
       {
         label: "Entry fee",
-        value:
-          e.id === "cad-workshop" && !e.fee
-            ? "Fee pending"
-            : e.feeLabel || "₹" + e.fee,
+        value: feeText(e),
         Icon: IndianRupee,
       },
       { label: "Prize", value: e.prize, Icon: Trophy },
     ];
+    const rules = e.rules?.trim();
     const sections = [
-      { label: "Overview", value: e.description, Icon: BookOpen },
-      { label: "Rules", value: e.rules, Icon: ListChecks },
-      { label: "Event format", value: e.mode, Icon: Layers },
-      { label: "Judging criteria", value: null, Icon: Scale },
-      { label: "Prizes", value: e.prize, Icon: Trophy },
+      { label: "Overview", value: eventAbout(e), Icon: BookOpen },
       {
-        label: "Contact",
-        value: (
-          <>
-            {e.coordinators?.trim() && e.coordinators.trim() !== "TBA" && (
-              <CoordinatorList contacts={e.coordinators} />
-            )}
-            {contact}
-          </>
-        ),
-        Icon: Mail,
+        label: "Rules and format",
+        value: rules && rules !== "TBA" ? rules : "",
+        Icon: ListChecks,
       },
     ];
+    const missing = sections.filter((x) => !x.value).map((x) => x.label);
     return (
       <section className="event-detail">
         <Link className="event-back" href={"/events/" + e.category}>
@@ -409,8 +454,12 @@ export function Public({ path }: { path: string }) {
         <div className="event-main">
           <div className="event-heading">
             <div className="event-kicker">
-              <span data-open={open}>{open ? "Registration open" : state}</span>
-              {e.mode}
+              {live && (
+                <span data-open={open}>
+                  {open ? "Registration open" : publicState(state)}
+                </span>
+              )}
+              {[eventKind(e), e.mode].filter(Boolean).join(" · ")}
             </div>
             <h1 className="title">{e.name}</h1>
           </div>
@@ -457,40 +506,57 @@ export function Public({ path }: { path: string }) {
               <>
                 Register now <ArrowUpRight size={20} />
               </>
-            ) : state === "QR pending" ? (
-              "Payment QR pending"
-            ) : state === "Fee pending" ? (
-              "Fee pending"
-            ) : (
+            ) : !ready ? (
+              "Checking registration…"
+            ) : !live ? (
+              "Registration unavailable"
+            ) : state === "Closed" ? (
               "Registration closed"
+            ) : (
+              publicState(state)
             )}
           </button>
         </div>
         {notices(e.id)}
         <div className="event-info">
-          {sections.map(({ label, value, Icon }) => (
-            <details key={label} open={label === "Overview"}>
-              <summary>
-                <Icon size={19} />
-                {label}
-                <ChevronDown size={18} />
-              </summary>
-              {label === "Contact" ? (
-                value
-              ) : (
-                <p>{!value || value === "TBA" ? "To be announced" : value}</p>
-              )}
-            </details>
-          ))}
+          <div>
+            {sections
+              .filter((x) => x.value)
+              .map(({ label, value, Icon }) => (
+                <div className="info-card" key={label}>
+                  <h2>
+                    <Icon size={20} aria-hidden="true" />
+                    {label}
+                  </h2>
+                  <p>{value}</p>
+                </div>
+              ))}
+            {missing.length > 0 && (
+              <p className="info-soon">
+                {missing.join(", ")}: to be announced by the organizers.
+              </p>
+            )}
+          </div>
+          <div className="info-card">
+            <h2>
+              <Mail size={20} aria-hidden="true" />
+              Contact
+            </h2>
+            {e.coordinators?.trim() && e.coordinators.trim() !== "TBA" && (
+              <CoordinatorList contacts={e.coordinators} />
+            )}
+            {contact}
+          </div>
         </div>
       </section>
     );
   }
   const home = path === "home",
     list = !!category || path === "register" || path === "events";
-  if (!home && !list && path !== "events")
+  if (!home && !list)
     return (
-      <section>
+      <section className="lost">
+        <img width="320" src={m.settings.logo} alt="IGNITION" />
         <h1 className="title">
           {path === "maintenance"
             ? "Scheduled maintenance"
@@ -498,25 +564,39 @@ export function Public({ path }: { path: string }) {
               ? "Access denied"
               : "404 · Page not found"}
         </h1>
-        <img width="320" src={m.settings.logo} alt="IGNITION" />
-        <A to="">Return home</A>
+        <p>Check the address, or pick an event from the list.</p>
+        <div className="lost-actions">
+          <A to="events">Explore events</A>
+          <Link href="/">Return home</Link>
+        </div>
       </section>
     );
-  const cards = (
-    list
-      ? events.filter(
-          (x) =>
-            (!category || x.category === id) &&
-            (!status || registrationLabel(x as Contest, m) === status),
-        )
-      : categories
-  )
-    .filter(
-      (x) =>
-        (!cat || ("category" in x ? x.category : x.id) === cat) &&
-        match(x.name + " " + x.description),
-    )
-    .sort((a, b) => (sort ? a.name.localeCompare(b.name) : 0));
+  // Everything the search allows; the status buttons count these.
+  const text = query.trim().toLowerCase();
+  const matching = events.filter(
+    (x) =>
+      (!category || x.category === id) &&
+      (!cat || x.category === cat) &&
+      [x.name, x.description, nameOf(x)].join(" ").toLowerCase().includes(text),
+  );
+  const states = ["Open", "QR pending", "Fee pending", "Closed"]
+    .map((label): [string, number] => [
+      label,
+      matching.filter((x) => registrationLabel(x, m) === label).length,
+    ])
+    .filter(([label, count]) => count || label === status);
+  const first = (x: Contest) => +(live && available(x, m));
+  const cards = matching
+    .filter((x) => !status || registrationLabel(x, m) === status)
+    .sort(
+      (a, b) =>
+        first(b) - first(a) || (sort ? a.name.localeCompare(b.name) : 0),
+    );
+  const openNow = live
+    ? events
+        .filter((x) => available(x, m))
+        .sort((a, b) => dayOrder(a.day) - dayOrder(b.day))
+    : [];
   return (
     <>
       {home && (
@@ -581,6 +661,28 @@ export function Public({ path }: { path: string }) {
           </section>
 
           {notices("")}
+          {openNow.length > 0 && (
+            <section className="open-now">
+              <h2 className="title">Registration open now</h2>
+              {openNow.length === 1 ? (
+                <EventFeature e={openNow[0]} club={nameOf(openNow[0])} />
+              ) : (
+                <>
+                  <ul className="ev-grid">
+                    {openNow.slice(0, 4).map((x) => (
+                      <EventCard key={x.id} e={x} club={nameOf(x)} />
+                    ))}
+                  </ul>
+                  {openNow.length > 4 && (
+                    <Link className="see-all" href="/register">
+                      See all {openNow.length} open events
+                      <ArrowRight size={18} aria-hidden="true" />
+                    </Link>
+                  )}
+                </>
+              )}
+            </section>
+          )}
           <Associations labeled />
           {about}
         </>
@@ -595,108 +697,84 @@ export function Public({ path }: { path: string }) {
             />
           </div>
         )}
-        <h1 className={path === "events" ? "events-heading" : "title"}>
-          {(category && clubName(category)) ||
-            (path === "register" ? "Choose one event" : "Explore events")}
-        </h1>
-        {category?.description && <p>{category.description}</p>}
-        {!home && (
-          <div className="tools">
-            <input
-              aria-label="Search"
-              placeholder="Search events"
-              value={query}
-              onChange={(ev) => Q(ev.target.value)}
-            />
-            {!category && (
-              <Filter
-                label="categories"
-                values={categories.map((c) => [c.id, clubName(c)])}
-                value={cat}
-                set={C}
-              />
-            )}
-            {list && (
-              <Filter
-                label="statuses"
-                values={options([
-                  "Open",
-                  "Closed",
-                  "QR pending",
-                  "Fee pending",
-                ])}
-                value={status}
-                set={S}
-              />
-            )}
-            <button onClick={() => B(!sort)} aria-pressed={sort}>
-              A–Z
-            </button>
+        {category ? (
+          <div className="club-head">
+            <ClubMark category={category} />
+            <h1 className="title">{clubName(category)}</h1>
           </div>
+        ) : home ? (
+          <h2 className="title">Explore events</h2>
+        ) : (
+          <h1 className={path === "events" ? "events-heading" : "title"}>
+            {path === "register" ? "Choose one event" : "Explore events"}
+          </h1>
         )}
         {home ? (
           <ClubCards categories={categories} events={events} />
         ) : (
-          <div
-            className={
-              path === "register" ? "tiles selection" : "tiles event-grid"
-            }
-          >
-            {cards.map((x, index) => (
-              <article key={x.id}>
-                <Link href={"/events/" + x.id}>
-                  <img
-                    loading={index < 4 ? "eager" : "lazy"}
-                    decoding="async"
-                    className={"day" in x ? "event-cover" : undefined}
-                    ref={(img) => {
-                      if (img?.complete && !img.naturalWidth && "day" in x)
-                        retryCover(img, x as Contest, 768);
-                    }}
-                    onError={(ev) => {
-                      if ("day" in x)
-                        retryCover(ev.currentTarget, x as Contest, 768);
-                    }}
-                    src={"day" in x ? eventCover(x as Contest, 768) : x.image}
-                    alt=""
+          <>
+            <div className="finder">
+              <div className="finder-row">
+                <label className="finder-search">
+                  <Search size={18} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Search events"
+                    placeholder="Search events"
+                    value={query}
+                    onChange={(ev) => Q(ev.target.value)}
                   />
-                  <h3>{x.name}</h3>
-                  <p>{x.description}</p>
-                  {"day" in x && (
-                    <p>
-                      {(x as Contest).day} ·{" "}
-                      {x.id === "cad-workshop" && !(x as Contest).fee
-                        ? "Fee pending"
-                        : (x as Contest).feeLabel || "₹" + (x as Contest).fee}
-                    </p>
-                  )}
-                  <b>
-                    {path === "register"
-                      ? "View details →"
-                      : "size" in x
-                        ? registrationLabel(x as Contest, m) +
-                          " · View details →"
-                        : "Explore →"}
-                  </b>
-                </Link>
-                {path === "register" && "size" in x && (
-                  <button
-                    disabled={!available(x as Contest, m)}
-                    onClick={() => {
-                      update({ cart: [x.id] });
-                      router.push("/checkout");
-                    }}
-                  >
-                    {available(x as Contest, m)
-                      ? "Register now →"
-                      : registrationLabel(x as Contest, m)}
-                  </button>
+                </label>
+                {!category && (
+                  <Filter
+                    label="clubs"
+                    values={categories.map((c) => [c.id, clubName(c)])}
+                    value={cat}
+                    set={C}
+                  />
                 )}
-              </article>
-            ))}
-          </div>
+                <button
+                  aria-label="Sort by name"
+                  onClick={() => B(!sort)}
+                  aria-pressed={sort}
+                >
+                  <ArrowDownAZ size={18} aria-hidden="true" /> A–Z
+                </button>
+              </div>
+              {live && (
+                <div className="finder-states">
+                  <button aria-pressed={!status} onClick={() => S("")}>
+                    All <b>{matching.length}</b>
+                  </button>
+                  {states.map(([label, count]) => (
+                    <button
+                      key={label}
+                      aria-pressed={status === label}
+                      onClick={() => S(label)}
+                    >
+                      {publicState(label)} <b>{count}</b>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <ul className="ev-grid">
+              {cards.map((x, index) => (
+                <EventCard
+                  key={x.id}
+                  e={x}
+                  club={category ? eventKind(x) : nameOf(x)}
+                  eager={index < 4}
+                />
+              ))}
+            </ul>
+            {!cards.length && (
+              <p className="empty" role="status">
+                No events match. Clear the search or choose another status.
+              </p>
+            )}
+          </>
         )}
-        {!cards.length && <Empty />}
 
         {home && <A to="events">View all events</A>}
       </section>

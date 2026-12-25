@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Ticket } from "lucide-react";
 import { useFest } from "../stores/festival";
 import { A, Pass } from "./ui";
 import {
@@ -49,6 +50,12 @@ export function StudentPass({ receipt }: { receipt?: string }) {
       <h1 className="title">
         {receipt ? "Your digital pass" : "My digital passes"}
       </h1>
+      {!receipt && (
+        <p className="lead">
+          Show the QR on your pass at the event entrance. Keep a downloaded copy
+          on your phone.
+        </p>
+      )}
       {!passes && <p role="status">Loading pass…</p>}
       {failed && (
         <p role="alert">
@@ -84,11 +91,16 @@ export function StudentPass({ receipt }: { receipt?: string }) {
         <button onClick={refresh}>Refresh status</button>
       )}
       {passes && !passes.length && !failed && (
-        <p role="status">
-          {receipt
-            ? "No registration matches this link. Check that you copied all of it."
-            : "Passes you register for on this device appear here."}
-        </p>
+        <div className="pass-empty" role="status">
+          <Ticket size={38} aria-hidden="true" />
+          <h2>{receipt ? "Pass not found" : "No passes on this device yet"}</h2>
+          <p>
+            {receipt
+              ? "No registration matches this link. Check that you copied all of it."
+              : "After you register for an event, its digital pass appears here."}
+          </p>
+          <A to="register">Register for an event</A>
+        </div>
       )}
       {(!receipt || (passes && !passes.length)) && (
         <form
@@ -121,7 +133,9 @@ export function StudentPass({ receipt }: { receipt?: string }) {
           </p>
         </form>
       )}
-      <A to="register">Register for another event</A>
+      {passes && passes.length > 0 && (
+        <A to="register">Register for another event</A>
+      )}
     </section>
   );
 }

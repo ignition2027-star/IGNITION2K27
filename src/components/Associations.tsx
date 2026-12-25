@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { Category, Contest } from "../data/demo";
+import { useFest, useLive } from "../stores/festival";
+import { available } from "./availability";
 import { clubName } from "./catalogUtils";
 
 // Source coordinates in the supplied 963 × 540 office bearers artwork.
@@ -38,6 +40,29 @@ const chapters: Record<string, { marks: number[] }> = {
     { marks: [3] },
 };
 
+export function ClubMark({ category }: { category: Category }) {
+  const chapter = chapters[category.id];
+  return (
+    <div className="chapter-art">
+      {chapter ? (
+        chapter.marks.map((index) => {
+          const [label, x, y, size] = clubs[index];
+          return (
+            <Emblem
+              key={label}
+              label={label}
+              box={`${x - size / 2} ${y - size / 2} ${size} ${size}`}
+              className="chapter-mark"
+            />
+          );
+        })
+      ) : (
+        <img className="chapter-mark" src={category.image} alt="" />
+      )}
+    </div>
+  );
+}
+
 export function ClubCards({
   categories,
   events,
@@ -45,36 +70,22 @@ export function ClubCards({
   categories: Category[];
   events: Contest[];
 }) {
+  const { m } = useFest(),
+    live = useLive();
   return (
     <div className="club-grid">
       {categories.map((category) => {
-        const chapter = chapters[category.id];
-        const titles = events
-          .filter((event) => event.category === category.id)
-          .map((event) => event.name);
+        const list = events.filter((event) => event.category === category.id);
+        const titles = list.map((event) => event.name);
+        const open = live && list.filter((event) => available(event, m)).length;
         return (
           <Link
             key={category.id}
             href={"/events/" + category.id}
             className="club-card"
           >
-            <div className="chapter-art">
-              {chapter ? (
-                chapter.marks.map((index) => {
-                  const [label, x, y, size] = clubs[index];
-                  return (
-                    <Emblem
-                      key={label}
-                      label={label}
-                      box={`${x - size / 2} ${y - size / 2} ${size} ${size}`}
-                      className="chapter-mark"
-                    />
-                  );
-                })
-              ) : (
-                <img className="chapter-mark" src={category.image} alt="" />
-              )}
-            </div>
+            <ClubMark category={category} />
+            {!!open && <span className="club-open">{open} open</span>}
             <h3>{clubName(category)}</h3>
             {titles.length ? (
               <ul>

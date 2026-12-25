@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { db, useFest } from "../stores/festival";
 import { ParticipantForm } from "./ParticipantForm";
 import { validCollegeEmail } from "./college";
@@ -230,6 +232,7 @@ function Registration({ id }: { id: string }) {
               <li
                 key={label}
                 aria-current={i + 1 === step ? "step" : undefined}
+                data-done={i + 1 < step}
               >
                 {label}
               </li>
@@ -338,18 +341,28 @@ function Registration({ id }: { id: string }) {
           {step === 3 && (
             <>
               <div className="review-person">
-                <h2>{p.name}</h2>
-                <p>
-                  {p.email} · {p.mobile}
-                </p>
-                <p>
-                  {p.college} · {p.branch} · {p.year}
-                </p>
-                {!solo && (
-                  <p>
-                    Team {team} · {members.map((x) => x.name).join(", ")}
-                  </p>
-                )}
+                <h2>Check your details</h2>
+                <dl>
+                  {[
+                    ["Name", p.name],
+                    ["Email", p.email],
+                    ["Mobile", p.mobile],
+                    ["College", p.college],
+                    ["Branch", p.branch],
+                    ["Year", p.year],
+                    ...(solo
+                      ? []
+                      : [
+                          ["Team", team],
+                          ["Members", members.map((x) => x.name).join(", ")],
+                        ]),
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
               {id === "idea-hackathon" && (
                 <label>
@@ -431,8 +444,11 @@ function Registration({ id }: { id: string }) {
             </>
           )}
           {step > 1 && (
-            <button onClick={() => put({ step: step === 3 && !solo ? 2 : 1 })}>
-              Back / Edit
+            <button
+              className="step-back"
+              onClick={() => put({ step: step === 3 && !solo ? 2 : 1 })}
+            >
+              <ArrowLeft size={17} aria-hidden="true" /> Back and edit
             </button>
           )}
         </div>
@@ -446,19 +462,33 @@ function Registration({ id }: { id: string }) {
             src={eventCover(event, 768)}
             alt=""
           />
-          <h2>Selected event</h2>
-          <div>
+          <div className="checkout-summary">
+            <h2>Selected event</h2>
             <h3>{event.name}</h3>
-            <p>
-              {event.day} ·{" "}
-              {step === 3
-                ? amount
-                  ? "₹" + amount
-                  : "Free"
-                : event.feeLabel || "₹" + event.fee}
-            </p>
+            <dl>
+              {[
+                ["Date", event.day],
+                ["Time", event.time],
+                ["Venue", event.venue],
+                [
+                  step === 3 ? "To pay" : "Entry fee",
+                  step === 3
+                    ? amount
+                      ? "₹" + amount
+                      : "Free"
+                    : event.feeLabel || "₹" + event.fee,
+                ],
+              ]
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+            </dl>
+            <Link href="/register">Choose another event</Link>
           </div>
-          <A to="register">Choose another event</A>
         </article>
       </div>
     </section>

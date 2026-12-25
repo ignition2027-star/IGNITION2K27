@@ -11,6 +11,7 @@ import { AnitsLogo } from "../components/Associations";
 
 const loading = () => (
   <section className="skeleton" role="status">
+    <i aria-hidden="true" />
     Loading…
   </section>
 );
@@ -219,22 +220,38 @@ function PageContent({ path }: { path: string }) {
           <Public path={path} />
         )}
       </main>
-      <footer>
-        <img width="145" src={m.settings.logo} alt={m.settings.name} />
-        <img
-          width="130"
-          src="/branding/pragnotsav-transparent.webp"
-          alt="Pragnotsav"
-        />
-        {links}
-        <a href={"mailto:" + m.settings.email}>{m.settings.email}</a>
-        <a href="https://www.instagram.com/ignition_2k27/">@ignition_2k27</a>
-        {["privacy", "terms", "admin"].map((n) => (
-          <Link href={"/" + n} key={n}>
-            {n}
-          </Link>
-        ))}
-        <span>ANITS · Mechanical Engineering</span>
+      <footer className="foot">
+        <div className="foot-brand">
+          <img width="170" src={m.settings.logo} alt={m.settings.name} />
+          <p>
+            National tech fest of ANITS Mechanical Engineering.
+            <br />
+            07–08 January 2027
+          </p>
+          <img
+            width="130"
+            src="/branding/pragnotsav-transparent.webp"
+            alt="Pragnotsav"
+          />
+        </div>
+        <div>
+          <h2>Explore</h2>
+          <div className="foot-links">{links}</div>
+        </div>
+        <div>
+          <h2>Contact</h2>
+          <a href={"mailto:" + m.settings.email}>{m.settings.email}</a>
+          <a href="https://www.instagram.com/ignition_2k27/">@ignition_2k27</a>
+          <span>ANITS, Visakhapatnam</span>
+        </div>
+        <div>
+          <h2>More</h2>
+          {["privacy", "terms", "admin"].map((n) => (
+            <Link href={"/" + n} key={n}>
+              {n === "admin" ? "Admin login" : n}
+            </Link>
+          ))}
+        </div>
       </footer>
     </>
   );

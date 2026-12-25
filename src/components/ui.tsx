@@ -425,7 +425,11 @@ export const A = ({
     {children}
   </Link>
 );
-export const Empty = () => <p role="status">No matching records yet.</p>;
+export const Empty = () => (
+  <p className="empty" role="status">
+    No matching records yet.
+  </p>
+);
 
 export function Filter({
   values,

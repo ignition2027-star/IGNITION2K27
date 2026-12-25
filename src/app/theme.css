@@ -2444,15 +2444,6 @@ main .associations {
     padding: 14px;
   }
 }
-.desk .admin-charts .recharts-responsive-container {
-  overflow: clip;
-}
-.desk .admin-charts .recharts-default-tooltip {
-  max-width: min(240px, 60vw);
-  white-space: normal !important;
-  color: #240a0c;
-}
-
 /* One-event checkout */
 .interior .checkout-flow .split {
   grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);

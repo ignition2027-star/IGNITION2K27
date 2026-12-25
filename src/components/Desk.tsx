@@ -2,13 +2,34 @@ import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+  Activity as ActivityIcon,
+  Award,
+  BadgeCheck,
+  CalendarDays,
+  ClipboardList,
+  Contact,
+  FileText,
+  Gauge,
+  IndianRupee,
+  KeyRound,
+  Layers,
+  LogOut,
+  Megaphone,
+  Pencil,
+  Plus,
+  QrCode,
+  RefreshCw,
+  ScanLine,
+  Settings,
+  ShieldUser,
+  Ticket,
+  Trash2,
+  Trophy,
+  UserCheck,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
 import {
   db,
   refreshDesk,
@@ -18,15 +39,49 @@ import {
   useFest,
 } from "../stores/festival";
 import { Activity, ClubAdmins, ClubTotals } from "./ClubAdmins";
-import { clubName } from "./catalogUtils";
+import { clubName, eventCover, retryCover } from "./catalogUtils";
 import { Form, A, Filter, Empty, Pass } from "./ui";
 import { isValid, passLink } from "./passes";
 import { download, options } from "./formUtils";
 import { registrationLabel } from "./availability";
 import type { Contest, Entry, Staff } from "../data/demo";
+// Each group is a heading in the menu, then the sections under it.
 const sections = {
-  main: "overview access events categories registrations participants teams payments coordinators announcements certificates pass reports scanner attendance results activity settings password",
-  club: "overview events registrations teams payments scanner attendance results certificates announcements reports activity password",
+  main: [
+    ["Home", "overview reports activity"],
+    ["Festival", "events categories announcements coordinators"],
+    ["Registrations", "registrations participants teams payments pass"],
+    ["Event day", "scanner attendance results certificates"],
+    ["Admin", "access settings password"],
+  ],
+  club: [
+    ["Home", "overview reports activity"],
+    ["Club", "events announcements"],
+    ["Registrations", "registrations teams payments"],
+    ["Event day", "scanner attendance results certificates"],
+    ["Account", "password"],
+  ],
+};
+const icons: Record<string, LucideIcon> = {
+  overview: Gauge,
+  reports: FileText,
+  activity: ActivityIcon,
+  events: CalendarDays,
+  categories: Layers,
+  announcements: Megaphone,
+  coordinators: Contact,
+  registrations: ClipboardList,
+  participants: Users,
+  teams: UsersRound,
+  payments: IndianRupee,
+  pass: Ticket,
+  scanner: ScanLine,
+  attendance: UserCheck,
+  results: Trophy,
+  certificates: Award,
+  access: ShieldUser,
+  settings: Settings,
+  password: KeyRound,
 };
 const titles: Record<string, string> = {
   pass: "Digital pass",
@@ -54,9 +109,9 @@ export function Auth({ page }: { page: string }) {
   if (page === "login" && signedIn)
     return <section role="status">Opening dashboard…</section>;
   return (
-    <section className="split account">
-      <div>
-        <img width="330" src={m.settings.logo} alt="IGNITION" />
+    <section className="account">
+      <div className="account-head">
+        <img width="240" src={m.settings.logo} alt="IGNITION" />
         <h1 className="title">
           {reset
             ? "Reset password"
@@ -64,9 +119,15 @@ export function Auth({ page }: { page: string }) {
               ? "Recover admin account"
               : "Admin login"}
         </h1>
-        <Link href="/register">Register without an account</Link>
+        <p>
+          {reset
+            ? "Choose a new password for your dashboard."
+            : forgot
+              ? "Enter your admin email and we will send a reset link."
+              : "For the main admin and club admins."}
+        </p>
       </div>
-      <div>
+      <div className="account-card">
         <Form
           key={page}
           fields={
@@ -114,12 +175,69 @@ export function Auth({ page }: { page: string }) {
         />
         <p role="status">{note || (page === "login" && authNote)}</p>
         {forgot || reset ? (
-          <Link href="/admin">Admin login</Link>
+          <Link href="/admin">Back to admin login</Link>
         ) : (
-          <Link href="/auth/forgot">Forgot password</Link>
+          <Link href="/auth/forgot">Forgot password?</Link>
         )}
       </div>
+      <p className="account-foot">
+        Student? No account is needed.{" "}
+        <Link href="/register">Register for an event</Link>
+      </p>
     </section>
+  );
+}
+/** Label and value pairs. Empty values are left out. */
+function Facts({ list }: { list: string[][] }) {
+  return (
+    <dl className="entry-facts">
+      {list
+        .filter(([, value]) => value)
+        .map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+/** Registrations counted by one detail, largest first. */
+function Bars({
+  name,
+  labels,
+  byLabel = false,
+}: {
+  name: string;
+  labels: string[];
+  byLabel?: boolean;
+}) {
+  const count = new Map<string, number>();
+  for (const label of labels) count.set(label, (count.get(label) ?? 0) + 1);
+  const rows = Array.from(count).sort((a, b) =>
+    byLabel ? a[0].localeCompare(b[0]) : b[1] - a[1],
+  );
+  const shown = byLabel ? rows.slice(-8) : rows.slice(0, 8);
+  const top = Math.max(...count.values(), 1);
+  return (
+    <article>
+      <h3>By {name}</h3>
+      {!rows.length && <p>No registrations yet.</p>}
+      <ul className="bars">
+        {shown.map(([label, n]) => (
+          <li key={label}>
+            <span>{label}</span>
+            <b>{n}</b>
+            <i style={{ width: (n / top) * 100 + "%" }} />
+          </li>
+        ))}
+      </ul>
+      {rows.length > shown.length && (
+        <p>
+          Showing {shown.length} of {rows.length}. Export the CSV for all.
+        </p>
+      )}
+    </article>
   );
 }
 export function Desk({ role, tab }: { role: string; tab: string }) {
@@ -173,7 +291,8 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
       menu.current.scrollTop += at.top - box.top - box.height / 2;
   }, [allowed, tab]);
   if (!allowed) return <Auth page="login" />;
-  const links = sections[admin ? "main" : "club"].split(" "),
+  const groups = sections[admin ? "main" : "club"],
+    links = groups.flatMap(([, list]) => list.split(" ")),
     view = links.includes(tab) ? tab : "overview",
     clubs = m.categories.map((c) => [c.id, clubName(c)]),
     events = admin ? m.events : m.events.filter((e) => e.category === m.club),
@@ -200,17 +319,27 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
   if (reverse) rows.reverse();
   if (view === "results")
     rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-  const metrics = [
-    ["Registrations", all.length],
-    ["Events", events.length],
-    ["Colleges", new Set(all.map((r) => r.college)).size],
-    ["Paid", "₹" + all.reduce((s, r) => s + (r.paid ? r.amount : 0), 0)],
-    ["Checked in", all.filter((r) => r.attendance).length],
-    ["Pending attendance", all.filter((r) => r.paid && !r.attendance).length],
+  const metrics: [string, string | number, LucideIcon][] = [
+    ["Registrations", all.length, ClipboardList],
+    ["To confirm", all.filter((r) => r.status === "Pending").length, FileText],
+    [
+      "Paid",
+      "₹" + all.reduce((s, r) => s + (r.paid ? r.amount : 0), 0),
+      IndianRupee,
+    ],
     [
       "Verified passes",
       all.filter((r) => r.status === "Confirmed" && r.paid).length,
+      BadgeCheck,
     ],
+    ["Checked in", all.filter((r) => r.attendance).length, UserCheck],
+    [
+      "Pending attendance",
+      all.filter((r) => r.paid && !r.attendance).length,
+      QrCode,
+    ],
+    ["Events", events.length, CalendarDays],
+    ["Colleges", new Set(all.map((r) => r.college)).size, Users],
   ];
   const overview = ["dashboard", "overview", "reports"].includes(view);
   const key =
@@ -307,30 +436,46 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
   return (
     <section className="desk">
       <aside ref={menu}>
-        <h3>
-          {admin
-            ? "Main admin"
-            : clubs.find(([id]) => id === m.club)?.[1] || "Club admin"}
-        </h3>
+        <div className="desk-who">
+          <small>{admin ? "Signed in as" : "Club admin"}</small>
+          <h3>
+            {admin
+              ? "Main admin"
+              : clubs.find(([id]) => id === m.club)?.[1] || "Club"}
+          </h3>
+        </div>
         <select
           aria-label="Admin section"
           value={view}
           onChange={(ev) => router.push("/" + role + "/" + ev.target.value)}
         >
-          {links.map((section) => (
-            <option key={section} value={section}>
-              {title(section)}
-            </option>
+          {groups.map(([group, list]) => (
+            <optgroup key={group} label={group}>
+              {list.split(" ").map((section) => (
+                <option key={section} value={section}>
+                  {title(section)}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
-        {links.map((l) => (
-          <Link
-            key={l}
-            aria-current={view === l ? "page" : undefined}
-            href={"/" + role + "/" + l}
-          >
-            {title(l)}
-          </Link>
+        {groups.map(([group, list]) => (
+          <div className="desk-group" key={group}>
+            <small>{group}</small>
+            {list.split(" ").map((l) => {
+              const Icon = icons[l];
+              return (
+                <Link
+                  key={l}
+                  aria-current={view === l ? "page" : undefined}
+                  href={"/" + role + "/" + l}
+                >
+                  <Icon size={17} aria-hidden="true" />
+                  {title(l)}
+                </Link>
+              );
+            })}
+          </div>
         ))}
         <button
           onClick={async () => {
@@ -339,7 +484,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
             router.push("/");
           }}
         >
-          Logout
+          <LogOut size={16} aria-hidden="true" /> Logout
         </button>
       </aside>
       <div className="work">
@@ -354,7 +499,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 N("List is up to date");
               }}
             >
-              Refresh
+              <RefreshCw size={16} aria-hidden="true" /> Refresh
             </button>
           )}
         </div>
@@ -376,9 +521,12 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
               </div>
             )}
             <div className="metrics">
-              {metrics.map(([label, value]) => (
+              {metrics.map(([label, value, Icon]) => (
                 <article key={label}>
-                  {label}
+                  <span>
+                    <Icon size={17} aria-hidden="true" />
+                    {label}
+                  </span>
                   <b>{value}</b>
                 </article>
               ))}
@@ -390,43 +538,14 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
               </>
             )}
             <div className="admin-charts">
-              {["Event", "College", "Date"].map((group) => {
-                const labels = all.map((r) =>
-                  group === "College"
-                    ? r.college
-                    : group === "Date"
-                      ? r.date
-                      : event(r)?.name || "Archived",
-                );
-                const data = Array.from(new Set(labels))
-                  .sort()
-                  .map((name) => ({
-                    name,
-                    count: labels.filter((l) => l === name).length,
-                  }));
-                return (
-                  <article key={group}>
-                    <h3>Registrations by {group}</h3>
-                    <ResponsiveContainer width="100%" height={200}>
-                      <BarChart data={data}>
-                        <XAxis
-                          dataKey="name"
-                          fontSize={11}
-                          minTickGap={18}
-                          tickFormatter={(name: string) =>
-                            name.length > 18 ? name.slice(0, 16) + "…" : name
-                          }
-                        />
-                        <YAxis width={36} allowDecimals={false} />
-                        <Tooltip />
-                        <Bar dataKey="count" fill="#d71920" />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </article>
-                );
-              })}
+              <Bars
+                name="event"
+                labels={all.map((r) => event(r)?.name || "Archived")}
+              />
+              <Bars name="college" labels={all.map((r) => r.college)} />
+              <Bars name="date" labels={all.map((r) => r.date)} byLabel />
             </div>
-            <h2>Recent registrations & activity</h2>
+            <h2>Registrations</h2>
           </>
         )}
         {view === "access" ? (
@@ -446,15 +565,18 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
           />
         ) : manage ? (
           <>
-            {mayCreate ? (
+            {edit ? (
+              <h2>{current ? "Edit " + current.name : "New entry"}</h2>
+            ) : mayCreate ? (
               <button
+                className="desk-create"
                 onClick={() => {
                   E("new");
                   I("");
                   N("");
                 }}
               >
-                + Create
+                <Plus size={18} aria-hidden="true" /> Create
               </button>
             ) : (
               <p>
@@ -572,7 +694,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 <button onClick={() => E("")}>Cancel</button>
               </>
             )}
-            {records.length > 8 && (
+            {!edit && records.length > 8 && (
               <input
                 type="search"
                 className="record-search"
@@ -582,21 +704,50 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 onChange={(ev) => Q(ev.target.value)}
               />
             )}
-            {!shown.length && <Empty />}
-            {shown.map((x) => (
-              <article key={x.id}>
-                <h3>{x.name}</h3>
+            {!edit && !shown.length && <Empty />}
+            {(edit ? [] : shown).map((x) => (
+              <article className="record-row" key={x.id}>
                 {collection === "events" && (
-                  <p className="record-meta">
-                    <span data-state={registrationLabel(x as Contest, m)}>
-                      {registrationLabel(x as Contest, m)}
-                    </span>
-                    {(x as Contest).day} ·{" "}
-                    {(x as Contest).feeLabel || "₹" + (x as Contest).fee}
-                  </p>
+                  <img
+                    loading="lazy"
+                    src={eventCover(x as Contest, 768)}
+                    onError={(ev) =>
+                      retryCover(ev.currentTarget, x as Contest, 768)
+                    }
+                    alt=""
+                  />
                 )}
-                {"description" in x ? x.description : x.email}{" "}
-                {"hidden" in x && x.hidden ? " · Draft" : ""}
+                <div className="record-text">
+                  <h3>{x.name}</h3>
+                  {collection === "events" ? (
+                    <p>
+                      {[
+                        clubs.find(
+                          ([id]) => id === (x as Contest).category,
+                        )?.[1],
+                        (x as Contest).day,
+                        (x as Contest).feeLabel || "₹" + (x as Contest).fee,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  ) : (
+                    <p>{"description" in x ? x.description : x.email}</p>
+                  )}
+                  <div className="record-tags">
+                    {collection === "events" && (
+                      <span
+                        className="state-chip"
+                        data-state={registrationLabel(x as Contest, m)}
+                      >
+                        {registrationLabel(x as Contest, m)}
+                      </span>
+                    )}
+                    {"hidden" in x && x.hidden && (
+                      <span className="state-chip">Hidden draft</span>
+                    )}
+                  </div>
+                </div>
                 <div className="record-actions">
                   <button
                     onClick={() => {
@@ -606,7 +757,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                       window.scrollTo(0, 0);
                     }}
                   >
-                    Edit
+                    <Pencil size={15} aria-hidden="true" /> Edit
                   </button>
                   {mayCreate && (
                     <button
@@ -621,7 +772,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                           void put(x, true);
                       }}
                     >
-                      Delete
+                      <Trash2 size={15} aria-hidden="true" /> Delete
                     </button>
                   )}
                 </div>
@@ -647,7 +798,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
             <A to="admin/events">Configure events</A>
           </>
         ) : view === "scanner" ? (
-          <article>
+          <article className="scan">
             <video ref={video} muted playsInline autoPlay />
             <button
               onClick={async () => {
@@ -695,12 +846,16 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
             />
             {scan &&
               (found && isValid(found) ? (
-                <>
+                <div
+                  className="scan-result"
+                  data-state={found.attendance ? "used" : "ok"}
+                >
+                  <strong>
+                    {found.attendance ? "Already checked in" : "Valid pass"}
+                  </strong>
                   <p>
-                    {found.name} ·{" "}
-                    {found.attendance
-                      ? "Already checked in · " + found.attendance
-                      : "Valid pass"}
+                    {found.name}
+                    {found.attendance && " · " + found.attendance}
                   </p>
                   <p>
                     {[event(found)?.name, found.team, ...found.members]
@@ -712,9 +867,9 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                       Confirm attendance
                     </button>
                   )}
-                </>
+                </div>
               ) : found ? (
-                <p role="alert">
+                <p className="scan-result" data-state="no" role="alert">
                   Do not admit yet. {found.name} · {event(found)?.name} ·{" "}
                   {found.status === "Cancelled"
                     ? "Registration cancelled"
@@ -726,7 +881,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
               ) : unknown && checked !== code ? (
                 <p role="status">Checking…</p>
               ) : (
-                <p role="alert">
+                <p className="scan-result" data-state="no" role="alert">
                   {admin
                     ? "Invalid pass"
                     : "Do not admit. This is not a pass for your club's events."}
@@ -786,7 +941,13 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 Preview publication
               </button>
             )}
-            {!rows.length && <Empty />}
+            {rows.length ? (
+              <p className="desk-count">
+                {rows.length} {rows.length === 1 ? "record" : "records"}
+              </p>
+            ) : (
+              <Empty />
+            )}
             {rows.slice(page * 8, page * 8 + 8).map((r) => {
               const e = event(r);
               if (view === "pass")
@@ -796,42 +957,67 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                   <p key={r.id}>{e?.name} · Pass unavailable</p>
                 );
               return (
-                <article key={r.id}>
-                  <h3>
-                    {r.name} · {e?.name}
-                  </h3>
-                  <p>
-                    {r.id} · {r.status} · {r.team || "Individual"} ·{" "}
-                    {r.attendance || "Not checked in"}
-                  </p>
-                  <details>
-                    <summary>Participant & payment details</summary>
-                    {r.utr && (
+                <article className="entry" key={r.id}>
+                  <div className="entry-head">
+                    <div>
+                      <h3>{r.name}</h3>
                       <p>
-                        UPI UTR · <strong>{r.utr}</strong> · Check ₹{r.amount}{" "}
-                        in the receiving account before confirming.
+                        {e?.name || "Archived event"}
+                        {r.team && " · Team " + r.team}
                       </p>
-                    )}
-                    {r.feeLabel} {r.audience} · {r.email} · {r.college} ·{" "}
-                    {r.branch} · {r.mobile}
-                    <p>
-                      Leader / participant · {r.name} {r.members.join(", ")}
+                    </div>
+                    <div className="record-tags">
+                      <span className="state-chip" data-state={r.status}>
+                        {r.status}
+                      </span>
+                      {r.attendance && (
+                        <span className="state-chip" data-state="Checked in">
+                          Checked in · {r.attendance}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <Facts
+                    list={[
+                      ["Pass ID", r.id],
+                      ["Mobile", r.mobile],
+                      [
+                        "Amount",
+                        r.event === "cad-workshop" && !r.amount
+                          ? "Fee pending"
+                          : r.amount
+                            ? "₹" +
+                              r.amount +
+                              (r.paid ? " · Paid" : " · Unpaid")
+                            : "Free",
+                      ],
+                      ["Date", r.date],
+                      ["UPI UTR", r.utr || ""],
+                    ]}
+                  />
+                  {r.utr && r.status === "Pending" && (
+                    <p className="entry-check">
+                      Check ₹{r.amount} for UTR {r.utr} in the receiving account
+                      before confirming.
                     </p>
-                    {r.order} ·{" "}
-                    {r.event === "cad-workshop" && !r.amount
-                      ? "Fee pending"
-                      : "₹" + r.amount}{" "}
-                    · {r.date} · {r.paid ? "Paid" : "Unpaid"}
+                  )}
+                  <details>
+                    <summary>More details</summary>
+                    <Facts
+                      list={[
+                        ["Email", r.email],
+                        ["College", r.college],
+                        ["Branch", r.branch],
+                        ["Year", r.year],
+                        ["Members", r.members.join(", ")],
+                        ["Affiliation", r.audience || ""],
+                        ["Fee", r.feeLabel || ""],
+                        ["Order", r.order],
+                      ]}
+                    />
                   </details>
                   {view === "payments" && (
                     <>
-                      <p>
-                        {r.order} ·{" "}
-                        {r.event === "cad-workshop" && !r.amount
-                          ? "Fee pending"
-                          : "₹" + r.amount}{" "}
-                        · {r.date} · {r.paid ? "Paid" : "Unpaid"}
-                      </p>
                       {r.paid && (
                         <button
                           onClick={() =>
@@ -995,18 +1181,22 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 </article>
               );
             })}
-            <div className="admin-pages">
-              <button disabled={!page} onClick={() => D(page - 1)}>
-                Previous
-              </button>{" "}
-              {page + 1}{" "}
-              <button
-                disabled={(page + 1) * 8 >= rows.length}
-                onClick={() => D(page + 1)}
-              >
-                Next
-              </button>
-            </div>
+            {rows.length > 8 && (
+              <div className="admin-pages">
+                <button disabled={!page} onClick={() => D(page - 1)}>
+                  Previous
+                </button>
+                <span>
+                  Page {page + 1} of {Math.ceil(rows.length / 8)}
+                </span>
+                <button
+                  disabled={(page + 1) * 8 >= rows.length}
+                  onClick={() => D(page + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </>
         )}
         {note && (

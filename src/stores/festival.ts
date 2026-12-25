@@ -41,6 +41,8 @@ export const useFest = create<State>((set, get) => ({
     sessionStorage.setItem("ignite-cart", JSON.stringify(patch.cart));
   },
 }));
+/** True once the real event list is loaded, so a status can be trusted. */
+export const useLive = () => useFest((s) => s.ready && (!s.error || !db));
 let current: User | null = null;
 let version = 0;
 let saving = false;
