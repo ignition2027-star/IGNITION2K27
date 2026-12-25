@@ -227,8 +227,7 @@
   background: var(--card);
 }
 .ev-feature > .ev-cover {
-  min-height: clamp(260px, 28vw, 400px);
-  aspect-ratio: auto;
+  align-self: center;
 }
 .festival .ev-feature > .ev-cover img {
   position: absolute;
