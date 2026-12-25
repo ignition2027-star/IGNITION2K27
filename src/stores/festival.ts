@@ -58,7 +58,18 @@ function message(e: unknown) {
   }
   return "Could not sync festival data. Please refresh and retry.";
 }
+let connected = false;
+// Every navigation remounts the page. The first one opens the session; later
+// ones keep what is loaded on screen and reread it in the background.
 export function connect() {
+  if (connected) {
+    const { ready, error } = useFest.getState();
+    if (!db || !ready) return;
+    if (error) void load(current, ++version);
+    else if (!saving) void reread();
+    return;
+  }
+  connected = true;
   try {
     const cart = JSON.parse(sessionStorage.getItem("ignite-cart") || "[]");
     if (Array.isArray(cart)) useFest.setState({ m: { ...empty, cart } });
@@ -71,7 +82,7 @@ export function connect() {
     });
     return;
   }
-  const { data } = db.auth.onAuthStateChange((event, session) => {
+  db.auth.onAuthStateChange((event, session) => {
     if (
       event === "INITIAL_SESSION" ||
       current?.id !== session?.user.id ||
@@ -97,10 +108,6 @@ export function connect() {
       }, 0);
     }
   });
-  return () => {
-    version++;
-    data.subscription.unsubscribe();
-  };
 }
 export function retryDashboard() {
   if (!db || !current || !useFest.getState().adminLoadFailed) return;
@@ -108,10 +115,18 @@ export function retryDashboard() {
   useFest.setState({ ready: false, error: "" });
   void load(current, seq);
 }
+// One background read at a time, however fast someone moves between pages.
+let reading: Promise<void> | null = null;
+const reread = () =>
+  (reading ??= load(current, version, true).finally(() => {
+    reading = null;
+  }));
 // Rereads the dashboard without closing what is open on screen.
 export async function refreshDesk() {
+  // A read already on its way may miss the change the caller is looking for.
+  if (reading) await reading;
   if (!db || !current || saving || !useFest.getState().ready) return;
-  await load(current, version, true);
+  await reread();
 }
 async function load(user: User | null, seq: number, quiet = false) {
   if (!db) return;

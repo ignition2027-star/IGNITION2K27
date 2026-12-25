@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -162,8 +162,15 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
       live = false;
     };
   }, [unknown, checked, code]);
-  useEffect(() => {
-    if (allowed && tab === "activity") void refreshDesk();
+  const menu = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    // The menu scrolls on its own, so keep the open section in view.
+    const link = menu.current?.querySelector("[aria-current]");
+    if (!menu.current || !link) return;
+    const box = menu.current.getBoundingClientRect(),
+      at = link.getBoundingClientRect();
+    if (at.bottom > box.bottom)
+      menu.current.scrollTop += at.top - box.top - box.height / 2;
   }, [allowed, tab]);
   if (!allowed) return <Auth page="login" />;
   const links = sections[admin ? "main" : "club"].split(" "),
@@ -299,7 +306,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
     );
   return (
     <section className="desk">
-      <aside>
+      <aside ref={menu}>
         <h3>
           {admin
             ? "Main admin"
