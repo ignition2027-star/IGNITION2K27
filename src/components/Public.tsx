@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import {
   CalendarDays,
+  ArrowLeft,
+  Expand,
+  MapPin,
+  Clock3,
+  IndianRupee,
+  BookOpen,
+  ListChecks,
+  Scale,
+  Mail,
   ChevronRight,
   Cog,
   Trophy,
@@ -76,7 +85,6 @@ export function Public({ path }: { path: string }) {
   const [query, Q] = useState(""),
     [cat, C] = useState(""),
     [day, D] = useState(""),
-    [tab, T] = useState("Overview"),
     [status, S] = useState(""),
     [sort, B] = useState(false),
     [sent, F] = useState(false);
@@ -264,85 +272,109 @@ export function Public({ path }: { path: string }) {
         )}
       </section>
     );
-  if (e)
+  if (e) {
+    const open = available(e, m);
+    const team =
+      e.size === 0
+        ? "Team"
+        : e.size === 2
+          ? "Duo"
+          : e.size > 2
+            ? "Up to " + e.size + " participants"
+            : "Individual";
+    const facts = [
+      { label: "Date", value: e.day, Icon: CalendarDays },
+      { label: "Time", value: e.time, Icon: Clock3 },
+      { label: "Venue", value: e.venue, Icon: MapPin },
+      { label: "Participation", value: team, Icon: Users },
+      {
+        label: "Entry fee",
+        value: e.feeLabel || "₹" + e.fee,
+        Icon: IndianRupee,
+      },
+      { label: "Prize", value: e.prize, Icon: Trophy },
+    ];
+    const sections = [
+      { label: "Overview", value: e.description, Icon: BookOpen },
+      { label: "Rules", value: e.rules, Icon: ListChecks },
+      { label: "Event format", value: e.mode, Icon: Layers },
+      { label: "Judging criteria", value: null, Icon: Scale },
+      { label: "Prizes", value: e.prize, Icon: Trophy },
+      { label: "Contact", value: contact, Icon: Mail },
+    ];
     return (
       <section className="event-detail">
-        <Link href={"/events/" + e.category}>
-          ← {categories.find((c) => c.id === e.category)?.name}
+        <Link className="event-back" href={"/events/" + e.category}>
+          <ArrowLeft size={18} />
+          {categories.find((c) => c.id === e.category)?.name || "Events"}
         </Link>
-        <div className="split">
+        <div className="event-main">
+          <div className="event-heading">
+            <div className="event-kicker">
+              <span data-open={open}>
+                {open ? "Registration open" : "Registration closed"}
+              </span>
+              {e.mode}
+            </div>
+            <h1 className="title">{e.name}</h1>
+          </div>
           <a
+            className="event-art"
             href={eventCover(e, 1920)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={"Open full-size artwork for " + e.name}
           >
-            <img
-              className="event-cover"
-              src={eventCover(e, 1920)}
-              alt={e.name}
-            />
+            <img src={eventCover(e, 1920)} alt={e.name} fetchPriority="high" />
+            <Expand size={34} />
           </a>
-          <div>
-            <h1 className="title">{e.name}</h1>
-            <p>{e.description}</p>
-            <p>
-              {e.day} · {e.time || "Time TBA"} · {e.venue || "Venue TBA"}
-            </p>
-            <p>
-              {e.feeLabel || "₹" + e.fee} ·{" "}
-              {e.size === 0
-                ? "Team"
-                : e.size === 2
-                  ? "Duo"
-                  : e.size > 2
-                    ? "Up to " + e.size + " participants"
-                    : "Individual"}
-            </p>
-            <p>Prize · {e.prize || "TBA"}</p>
-            <button
-              className="button"
-              disabled={!available(e, m)}
-              onClick={() => {
-                update({ cart: Array.from(new Set([...m.cart, e.id])) });
-                router.push("/register");
-              }}
-            >
-              {available(e, m) ? "Register now" : "Registration closed"}
-            </button>
-          </div>
+          <dl className="event-facts">
+            {facts.map(({ label, value, Icon }) => (
+              <div key={label}>
+                <dt>
+                  <Icon size={16} />
+                  {label}
+                </dt>
+                <dd>{value || "TBA"}</dd>
+              </div>
+            ))}
+          </dl>
+          <button
+            className="button event-register"
+            disabled={!open}
+            onClick={() => {
+              update({ cart: Array.from(new Set([...m.cart, e.id])) });
+              router.push("/register");
+            }}
+          >
+            {open ? (
+              <>
+                Register now <ArrowUpRight size={20} />
+              </>
+            ) : (
+              "Registration closed"
+            )}
+          </button>
         </div>
-        <div className="tools">
-          {[
-            "Overview",
-            "Rules",
-            "Event format",
-            "Judging criteria",
-            "Prizes",
-            "Contact",
-          ].map((s) => (
-            <button key={s} aria-pressed={tab === s} onClick={() => T(s)}>
-              {s}
-            </button>
+        <div className="event-info">
+          {sections.map(({ label, value, Icon }) => (
+            <details key={label} open={label === "Overview"}>
+              <summary>
+                <Icon size={19} />
+                {label}
+                <ChevronDown size={18} />
+              </summary>
+              {label === "Contact" ? (
+                value
+              ) : (
+                <p>{!value || value === "TBA" ? "To be announced" : value}</p>
+              )}
+            </details>
           ))}
         </div>
-        {tab === "Contact" ? (
-          contact
-        ) : (
-          <p>
-            {tab === "Rules"
-              ? e.rules
-              : tab === "Overview"
-                ? e.description
-                : tab === "Prizes"
-                  ? e.prize || "TBA"
-                  : tab === "Event format"
-                    ? e.mode || "TBA"
-                    : "TBA"}
-          </p>
-        )}
       </section>
     );
+  }
   const home = path === "home",
     list = !!category || path === "register" || path === "events";
   if (!home && !list && path !== "events")

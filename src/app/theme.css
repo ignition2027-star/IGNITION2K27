@@ -972,7 +972,9 @@ main .tiles article:has(img) {
     line-height: 1.25;
   }
   main .tiles.event-grid article h3 {
-    font: 700 clamp(13px, 8.5cqw, 20px)/1.1 Rajdhani, sans-serif;
+    font:
+      700 clamp(13px, 8.5cqw, 20px)/1.1 Rajdhani,
+      sans-serif;
   }
   main .tiles.event-grid article p:first-of-type {
     display: none;
@@ -1095,14 +1097,18 @@ main .associations {
   align-items: center;
 }
 .hero .eyebrow {
-  font-size: clamp(10px, .86vw, 15px);
+  font-size: clamp(10px, 0.86vw, 15px);
 }
 .hero .eyebrow::after {
   content: "";
   width: 25px;
   height: 13px;
   transform: skew(-22deg);
-  background: repeating-linear-gradient(90deg, #ff3b36 0 5px, transparent 5px 9px);
+  background: repeating-linear-gradient(
+    90deg,
+    #ff3b36 0 5px,
+    transparent 5px 9px
+  );
 }
 .hero .date {
   gap: 12px;
@@ -1115,7 +1121,9 @@ main .associations {
   height: 1px;
   background: linear-gradient(90deg, transparent, #f8ac40);
 }
-.hero .date::after { transform: scaleX(-1); }
+.hero .date::after {
+  transform: scaleX(-1);
+}
 .hero .tagline {
   text-transform: uppercase;
   color: #fff2e8;
@@ -1129,9 +1137,16 @@ main .associations {
   background: linear-gradient(112deg, #fc242b, #bb051a);
   box-shadow: inset 0 1px #ff8d78;
 }
-.hero .actions .button:hover { filter: brightness(1.16); }
+.hero .actions .button:hover {
+  filter: brightness(1.16);
+}
 .hero .hero-meta {
-  background: linear-gradient(90deg, transparent, #10010499 25% 75%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #10010499 25% 75%,
+    transparent
+  );
 }
 @media (max-width: 1050px) {
   .hero .actions .button,
@@ -1140,8 +1155,12 @@ main .associations {
     padding-inline: 14px;
     gap: 6px;
   }
-  .hero .actions { gap: 8px; }
-  .hero .tagline { letter-spacing: .06em; }
+  .hero .actions {
+    gap: 8px;
+  }
+  .hero .tagline {
+    letter-spacing: 0.06em;
+  }
 }
 @media (max-width: 700px) {
   main .hero {
@@ -1151,10 +1170,16 @@ main .associations {
   }
   .hero .eyebrow {
     font-size: clamp(9px, 2.5vw, 12px);
-    letter-spacing: .1em;
+    letter-spacing: 0.1em;
   }
-  .hero .date { gap: 8px; font-size: clamp(18px, 5.6vw, 25px); }
-  .hero .date::before, .hero .date::after { flex: 1; }
+  .hero .date {
+    gap: 8px;
+    font-size: clamp(18px, 5.6vw, 25px);
+  }
+  .hero .date::before,
+  .hero .date::after {
+    flex: 1;
+  }
   .hero .tagline {
     font-size: clamp(9px, 2.55vw, 13px);
     margin: 10px 0 20px;
@@ -1163,18 +1188,28 @@ main .associations {
   .hero .actions .explore-link {
     font-size: clamp(12px, 3.6vw, 16px);
     padding-inline: 7px;
-    letter-spacing: .025em;
+    letter-spacing: 0.025em;
   }
-  .hero .explore-link span:last-child { font-size: 16px; }
-  .hero .mascot-stage { height: clamp(210px, 31svh, 320px); }
-  .hero .hero-meta { width: 100%; gap: 10px; }
+  .hero .explore-link span:last-child {
+    font-size: 16px;
+  }
+  .hero .mascot-stage {
+    height: clamp(210px, 31svh, 320px);
+  }
+  .hero .hero-meta {
+    width: 100%;
+    gap: 10px;
+  }
   .hero .starts > span {
     display: block;
     font-size: 10px;
-    letter-spacing: .2em;
+    letter-spacing: 0.2em;
     color: #ffc777;
   }
-  .hero-meta .starts { flex-direction: column; gap: 8px; }
+  .hero-meta .starts {
+    flex-direction: column;
+    gap: 8px;
+  }
 }
 /* Shared festival theme */
 .festival {
@@ -1868,22 +1903,6 @@ main .associations {
   flex: 1;
   min-width: 0;
 }
-.interior .event-detail .split > a {
-  padding: 2px;
-  clip-path: var(--cut);
-  background: var(--edge);
-}
-.interior .event-detail img {
-  clip-path: inherit;
-}
-.interior .event-detail .split p:not(:first-of-type) {
-  border-left: 2px solid #d83022;
-  padding-left: 12px;
-  color: #ffe1bb;
-}
-.interior .event-detail > .tools ~ p {
-  white-space: pre-line;
-}
 .interior .agenda .line {
   margin: 12px 0;
   border-left: 3px solid #df241b;
@@ -1961,7 +1980,7 @@ main .associations {
   .interior .tools > * {
     flex: 1 1 auto;
   }
-  .interior :is(.catalog, .agenda, .event-detail) .tools {
+  .interior :is(.catalog, .agenda) .tools {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2052,5 +2071,228 @@ main .associations {
     padding: 10px;
     gap: 8px;
     font-size: 13px;
+  }
+}
+
+/* Event details */
+.festival.interior > section.event-detail {
+  padding-top: 0;
+}
+.event-back,
+.event-kicker,
+.event-facts dt,
+.event-info summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.event-back {
+  width: fit-content;
+  min-height: 44px;
+  font:
+    700 16px/1.2 Rajdhani,
+    sans-serif;
+  letter-spacing: 0.06em;
+  margin-bottom: 18px;
+}
+.event-back svg,
+.event-info svg {
+  flex: none;
+}
+.event-main {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  grid-template-areas: "art heading" "art facts" "art action";
+  gap: 20px clamp(28px, 4vw, 70px);
+  align-items: center;
+}
+.event-main > * {
+  min-width: 0;
+}
+.event-heading {
+  grid-area: heading;
+}
+.event-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #ffca79;
+  text-transform: uppercase;
+  flex-wrap: wrap;
+}
+.event-kicker span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 12px;
+  margin-right: 3px;
+  border-right: 1px solid #994038;
+  color: #ffd5c8;
+}
+.event-kicker span:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff5748;
+}
+.event-kicker span[data-open="true"]:before {
+  background: #60e7ac;
+  box-shadow: 0 0 9px #60e7ac77;
+}
+.festival .event-heading .title {
+  margin: 14px 0 0;
+  line-height: 1.04;
+  font-size: clamp(30px, 3.35vw, 60px);
+  gap: 0.4em;
+  text-wrap: balance;
+}
+.event-art {
+  grid-area: art;
+  position: relative;
+  padding: 2px;
+  background: var(--edge);
+  clip-path: var(--cut);
+}
+.event-art img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  background: #100708;
+  clip-path: inherit;
+}
+.event-art svg {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  color: white;
+  padding: 7px;
+  background: #140607d9;
+  border: 1px solid #ffffff50;
+  border-radius: 7px;
+}
+.event-art:is(:hover, :focus-visible) {
+  background: #ffcc62;
+}
+.event-facts {
+  grid-area: facts;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: #542523;
+  border: 1px solid #622d28;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 0;
+}
+.event-facts div {
+  background: var(--surface);
+  padding: 14px;
+}
+.event-facts dt {
+  font-size: 12px;
+  color: #ecc3b9;
+  gap: 6px;
+}
+.event-facts svg,
+.event-info summary svg:first-child {
+  color: #ff684c;
+  flex: none;
+}
+.event-facts dd {
+  margin: 7px 0 0;
+  font-weight: 700;
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.3;
+}
+.event-facts div:nth-child(5) dd {
+  color: #ffd078;
+}
+.interior .event-main .event-register {
+  grid-area: action;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  min-height: 52px;
+  letter-spacing: 0.06em;
+  font-size: 20px;
+}
+.event-info {
+  margin-top: clamp(26px, 4vw, 64px);
+  display: grid;
+  gap: 10px;
+}
+.event-info details {
+  background: #17090a;
+  border: 1px solid #5b2926;
+  padding: 0;
+  border-radius: 8px;
+}
+.event-info details[open] {
+  border-color: #b13d31;
+  background: var(--surface);
+}
+.event-info summary {
+  min-height: 54px;
+  padding: 12px 20px;
+  font:
+    700 20px Rajdhani,
+    sans-serif;
+  list-style: none;
+}
+.event-info summary svg:last-child {
+  margin-left: auto;
+}
+.event-info details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.event-info details p {
+  margin: 0;
+  padding: 0 20px 18px 48px;
+  white-space: pre-line;
+  font-size: 15px;
+}
+@media (max-width: 1080px) {
+  .event-main {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "art heading" "art facts" "action facts";
+  }
+  .event-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .event-main {
+    grid-template-columns: 100%;
+    grid-template-areas: "heading" "art" "facts" "action";
+    gap: 14px;
+  }
+  .event-back {
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .event-kicker {
+    font-size: 10px;
+  }
+  .festival .event-heading .title {
+    margin-top: 9px;
+    font-size: clamp(23px, 7vw, 36px);
+  }
+  .event-facts div {
+    padding: 10px 12px;
+  }
+  .event-facts dd {
+    margin-top: 4px;
+  }
+  .event-info summary {
+    padding: 10px 14px;
+    min-height: 50px;
+  }
+  .event-info details p {
+    padding: 0 14px 14px;
+    font-size: 14px;
   }
 }
