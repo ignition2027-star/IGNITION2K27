@@ -1,3 +1,9 @@
+import unscripted768 from "../../public/event-thumbnails/unscripted-768.webp";
+import unscripted1920 from "../../public/event-thumbnails/unscripted-1920.webp";
+import bizquest768 from "../../public/event-thumbnails/bizquest-768.webp";
+import bizquest1920 from "../../public/event-thumbnails/bizquest-1920.webp";
+import thebarterrace768 from "../../public/event-thumbnails/the-barter-race-768.webp";
+import thebarterrace1920 from "../../public/event-thumbnails/the-barter-race-1920.webp";
 import catalog from "../data/catalog.json";
 import type { Category, Contest } from "../data/demo";
 
@@ -6,7 +12,17 @@ const originalCovers = new Map(catalog.events.map((e) => [e.id, e.image]));
 const storage =
   process.env.NEXT_PUBLIC_SUPABASE_URL +
   "/storage/v1/object/public/ignite-event-thumbnails/";
-const iic = new Set(["unscripted", "bizquest", "the-barter-race"]);
+const iic = new Map([
+  ["unscripted", { 768: unscripted768, 1920: unscripted1920 }],
+  ["bizquest", { 768: bizquest768, 1920: bizquest1920 }],
+  ["the-barter-race", { 768: thebarterrace768, 1920: thebarterrace1920 }],
+]);
+export function posterDimensions(event: Contest) {
+  const art = iic.get(event.id)?.[1920];
+  return art && originalCovers.get(event.id) === event.image
+    ? { width: art.width, height: art.height }
+    : {};
+}
 
 // Keep the initial render and the hydrated catalog on the same verified asset.
 // Other storage paths and admin replacements must still take precedence.
@@ -18,12 +34,8 @@ export function eventCover(event: Contest, width: 768 | 1920) {
       event.image === storage + path + "-1920.webp")
   ) {
     return (
-      "/event-thumbnails/" +
-      event.id +
-      "-" +
-      width +
-      ".webp" +
-      (iic.has(event.id) ? "?v=iic-2027-v1" : "")
+      iic.get(event.id)?.[width].src ??
+      "/event-thumbnails/" + event.id + "-" + width + ".webp"
     );
   }
   return width === 768 &&
@@ -38,7 +50,12 @@ export function retryCover(
   event: Contest,
   width: 768 | 1920,
 ) {
-  if (!img.getAttribute("src")?.startsWith("/event-thumbnails/")) return;
+  const source = img.getAttribute("src");
+  if (
+    !source?.startsWith("/event-thumbnails/") &&
+    source !== iic.get(event.id)?.[width].src
+  )
+    return;
   const path = (iic.has(event.id) ? "iic-2027-v1/" : "") + event.id;
   img.src = storage + path + "-" + width + ".webp";
   if (width === 1920 && img.parentElement instanceof HTMLAnchorElement)

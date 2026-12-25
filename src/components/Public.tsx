@@ -34,7 +34,13 @@ import type { Contest } from "../data/demo";
 import { available, registrationLabel } from "./availability";
 import { options } from "./formUtils";
 import { Associations, ClubCards } from "./Associations";
-import { clubName, dayOrder, eventCover, retryCover } from "./catalogUtils";
+import {
+  clubName,
+  dayOrder,
+  eventCover,
+  posterDimensions,
+  retryCover,
+} from "./catalogUtils";
 
 function CoordinatorList({ contacts }: { contacts: string }) {
   return (
@@ -421,6 +427,7 @@ export function Public({ path }: { path: string }) {
                   retryCover(img, e, 1920);
               }}
               onError={(ev) => retryCover(ev.currentTarget, e, 1920)}
+              {...posterDimensions(e)}
               src={eventCover(e, 1920)}
               alt={e.name}
               fetchPriority="high"
