@@ -174,7 +174,7 @@ function PageContent({ path }: { path: string }) {
             }
           >
             <ShieldUser size={17} aria-hidden="true" />
-            {m.admin ? "Dashboard" : "Admin"}
+            {m.admin || m.club ? "Dashboard" : "Admin"}
           </Link>
         </nav>
         <Link

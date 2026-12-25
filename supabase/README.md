@@ -26,3 +26,14 @@ where id = '<verified user UUID>'::uuid and email_confirmed_at is not null;
 ```
 
 5. Configure NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and NEXT_PUBLIC_GUEST_REGISTRATION=enabled before building against the migrated project. Never expose a service role key. Check guest submission, admin sign-in, recovery and exports in staging. The guest RPC accepts registrations without email ownership verification, and confirms free events at once. Add abuse protection before a public launch. Paid events collect money by UPI outside the site: upload a payment QR on each paid event, then check the UTR in the receiving account before confirming.
+
+## Main admin and club admins
+
+Run 20261225000700_club_admins.sql once, **before** deploying the version of the site that needs it. The site deployed before it keeps working after the migration. The new site cannot open any dashboard, the main admin's included, until it is applied.
+
+- The main admin is the account with `ignite_role = admin` (step 4 above). It sees every club and gives, pauses or removes access under Club admins in the dashboard.
+- A club admin is a login whose confirmed email is listed under Club admins. Create the login in Supabase (Authentication, Users, Add user, Auto Confirm User). Public sign-up stays disabled. Access changes apply to the next request, with no new sign-in.
+- Club admins read only their own club's registrations. They confirm payments, check students in, enter results, create certificates, edit their event details and post announcements for their events.
+- Only the main admin opens or closes registration, hides events, and sets names, posters, fees, payment QR, team size, clubs and settings.
+
+These limits are enforced in the database, not only in the dashboard. `test-clubs.mjs` checks them; run it the same way as test-guest.mjs. Every change is listed under Activity.

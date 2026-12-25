@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createClient, type User } from "@supabase/supabase-js";
-import { initial, type Model } from "../data/demo";
+import { initial, type Entry, type Model, type Staff } from "../data/demo";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -28,7 +28,7 @@ type State = {
   ready: boolean;
   error: string;
   m: Model;
-  update: (patch: Partial<Model>) => void;
+  update: (patch: Pick<Model, "cart">) => void;
 };
 export const useFest = create<State>((set, get) => ({
   adminLoadFailed: false,
@@ -37,21 +37,20 @@ export const useFest = create<State>((set, get) => ({
   error: "",
   m: empty,
   update(patch) {
-    if (patch.cart) {
-      set({ m: { ...get().m, cart: patch.cart } });
-      sessionStorage.setItem("ignite-cart", JSON.stringify(patch.cart));
-      return;
-    }
-    void save(patch);
+    set({ m: { ...get().m, cart: patch.cart } });
+    sessionStorage.setItem("ignite-cart", JSON.stringify(patch.cart));
   },
 }));
 let current: User | null = null;
 let version = 0;
 let saving = false;
+let saves = 0;
 function message(e: unknown) {
   if (e && typeof e === "object" && "code" in e) {
     if (e.code === "PGRST205")
       return "Festival database setup is pending. Registration is unavailable.";
+    if (e.code === "PGRST202")
+      return "The dashboard needs its database update. Run the latest migration and retry.";
     if (e.code === "P0001" && "message" in e && typeof e.message === "string")
       return e.message;
     if (e.code === "23505")
@@ -109,9 +108,15 @@ export function retryDashboard() {
   useFest.setState({ ready: false, error: "" });
   void load(current, seq);
 }
-async function load(user: User | null, seq: number) {
+// Rereads the dashboard without closing what is open on screen.
+export async function refreshDesk() {
+  if (!db || !current || saving || !useFest.getState().ready) return;
+  await load(current, version, true);
+}
+async function load(user: User | null, seq: number, quiet = false) {
   if (!db) return;
   const m: Model = { ...empty };
+  const started = saves;
   let error = "";
   try {
     const { data: catalog } = await db
@@ -120,21 +125,32 @@ async function load(user: User | null, seq: number) {
       .eq("id", 1)
       .single()
       .throwOnError();
-    const { categories, events, notices, settings } = catalog.data;
-    Object.assign(m, { categories, events, notices, settings });
-    if (user?.app_metadata.ignite_role === "admin") {
-      const verified = await db.auth.getUser();
-      if (verified.error) throw verified.error;
-      m.admin =
-        verified.data.user?.id === user.id &&
-        verified.data.user.app_metadata.ignite_role === "admin";
+    Object.assign(m, catalogOf(catalog.data));
+    if (user) {
+      const { data: desk } = await db.rpc("ignite_dashboard").throwOnError();
+      if (!desk?.role) {
+        if (seq !== version) return;
+        // Also reached when access is paused or removed during a session.
+        useFest.setState({
+          authNote: "This account does not have dashboard access.",
+        });
+        await db.auth.signOut({ scope: "local" });
+        return;
+      }
+      m.admin = desk.role === "admin";
+      m.club = desk.club;
+      m.access = desk.access;
+      m.activity = desk.activity;
     }
     m.occupied = (await db.rpc("ignite_counts").throwOnError()).data;
     if (m.admin) {
       const team = await db.from("ignite_staff").select("data").throwOnError();
       m.staff = team.data.map((x) => x.data);
+    }
+    if (user) {
       m.entries = [];
       for (let start = 0; ;) {
+        // The database returns only the signed-in club's registrations.
         const rows = await db
           .from("ignite_entries")
           .select("data")
@@ -147,72 +163,48 @@ async function load(user: User | null, seq: number) {
       }
     }
   } catch (e) {
+    if (quiet) return;
     m.admin = false;
+    m.club = "";
+    m.access = [];
+    m.activity = [];
     m.staff = [];
     m.entries = [];
     error = message(e);
   }
-  if (seq === version)
-    useFest.setState({
-      ready: true,
-      adminLoadFailed: !!error && user?.app_metadata.ignite_role === "admin",
-      error,
-      m: { ...m, cart: useFest.getState().m.cart },
-    });
+  // A save that ran meanwhile is newer than what was read here.
+  if (seq !== version || (quiet && (saving || started !== saves))) return;
+  if (quiet) {
+    useFest.setState({ m: { ...m, cart: useFest.getState().m.cart } });
+    return;
+  }
+  useFest.setState({
+    ready: true,
+    adminLoadFailed: !!error && !!user,
+    error,
+    m: { ...m, cart: useFest.getState().m.cart },
+  });
 }
+const catalogOf = ({ categories, events, notices, settings }: Model) => ({
+  categories,
+  events,
+  notices,
+  settings,
+});
 
-export async function save(patch: Partial<Model>) {
-  const before = useFest.getState().m;
-  if (!db || !current || !before.admin) return false;
+// Runs one dashboard change at a time and keeps the screen on the saved result.
+async function change(work: () => Promise<Partial<Model>>) {
+  const { m, ready } = useFest.getState();
+  if (!db || !current || !ready || !(m.admin || m.club)) return false;
   if (saving) {
     useFest.setState({ error: "A save is in progress. Please retry." });
     return false;
   }
   const seq = version;
   saving = true;
-  const m = { ...before, ...patch };
+  saves++;
   try {
-    if (patch.entries) {
-      for (const data of m.entries) {
-        if (before.entries.find((x) => x.id === data.id) === data) continue;
-        await db
-          .from("ignite_entries")
-          .update({ data })
-          .eq("id", data.id)
-          .select("id")
-          .single()
-          .throwOnError();
-      }
-    } else if (patch.staff) {
-      const changed = patch.staff.filter((x) => !before.staff.includes(x));
-      if (changed.length)
-        await db
-          .from("ignite_staff")
-          .upsert(changed.map((data) => ({ id: data.id, data })))
-          .throwOnError();
-      for (const x of before.staff)
-        if (!m.staff.some((y) => y.id === x.id))
-          await db
-            .from("ignite_staff")
-            .delete()
-            .eq("id", x.id)
-            .select()
-            .single()
-            .throwOnError();
-    } else {
-      const { events, categories, notices, settings } = m;
-      await db
-        .from("ignite_catalog")
-        .update({ data: { events, categories, notices, settings } })
-        .eq("id", 1)
-        .select("id")
-        .single()
-        .throwOnError();
-    }
-    if (patch.entries) {
-      const { data } = await db.rpc("ignite_counts");
-      if (data) patch.occupied = data;
-    }
+    const patch = await work();
     if (seq !== version) return false;
     useFest.setState({ m: { ...useFest.getState().m, ...patch }, error: "" });
     return true;
@@ -223,3 +215,51 @@ export async function save(patch: Partial<Model>) {
     saving = false;
   }
 }
+// Sends only the changed fields, so admins working together keep each other's edits.
+export const saveEntry = (id: string, patch: object) =>
+  change(async () => {
+    const { data } = await db!
+      .rpc("ignite_update_entry", { entry: id, patch })
+      .throwOnError();
+    const counts = await db!.rpc("ignite_counts");
+    return {
+      entries: useFest
+        .getState()
+        .m.entries.map((x) => (x.id === id ? (data as Entry) : x)),
+      ...(counts.data ? { occupied: counts.data } : {}),
+    };
+  });
+export const saveItem = (
+  collection: "events" | "categories" | "notices" | "settings",
+  item: object,
+  removing = false,
+) =>
+  change(async () => {
+    const { data } = await db!
+      .rpc("ignite_save_item", { collection, item, removing })
+      .throwOnError();
+    return catalogOf(data);
+  });
+export const call = (
+  name: "ignite_set_club_admin" | "ignite_remove_club_admin",
+  values: object,
+) =>
+  change(async () => {
+    const { data } = await db!.rpc(name, values).throwOnError();
+    return { access: data.access, activity: data.activity };
+  });
+export const saveStaff = (person: Staff, removing = false) =>
+  change(async () => {
+    const table = db!.from("ignite_staff");
+    if (removing)
+      await table.delete().eq("id", person.id).select().single().throwOnError();
+    else await table.upsert([{ id: person.id, data: person }]).throwOnError();
+    const { staff } = useFest.getState().m;
+    return {
+      staff: removing
+        ? staff.filter((x) => x.id !== person.id)
+        : staff.some((x) => x.id === person.id)
+          ? staff.map((x) => (x.id === person.id ? person : x))
+          : [person, ...staff],
+    };
+  });

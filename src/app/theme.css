@@ -2760,6 +2760,78 @@ main .associations {
   font-weight: 600;
   color: #f2c7ac;
 }
+.desk .work .desk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+}
+.desk .work .desk-head > * {
+  margin: 0;
+}
+.access-help {
+  margin: 14px 0;
+}
+.access-help ol {
+  list-style: decimal;
+  margin: 8px 0 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+.access-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 12px 0;
+  border-top: 1px solid #70312a66;
+}
+.access-row > p {
+  margin: 0;
+}
+.access-row > p:first-child {
+  flex: 1 1 220px;
+}
+.club-totals {
+  overflow-x: auto;
+  margin: 10px 0 22px;
+}
+.club-totals table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.club-totals :is(th, td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid #70312a66;
+  text-align: left;
+}
+.club-totals thead th {
+  color: #e8cabc;
+  white-space: nowrap;
+}
+.club-totals tbody th {
+  min-width: 190px;
+}
+.club-totals :is(th, td):nth-child(n + 3) {
+  text-align: right;
+}
+.activity {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.activity li {
+  display: grid;
+  gap: 3px;
+  padding: 12px 0;
+  border-bottom: 1px solid #70312a66;
+}
+.activity small {
+  color: #d9bcb0;
+}
 .record-meta span[data-state="Open"] {
   border-color: #3c9c74;
   color: #7ee9b8;

@@ -9,20 +9,31 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { db, save, useFest } from "../stores/festival";
+import {
+  db,
+  refreshDesk,
+  saveEntry,
+  saveItem,
+  saveStaff,
+  useFest,
+} from "../stores/festival";
+import { Activity, ClubAdmins, ClubTotals } from "./ClubAdmins";
+import { clubName } from "./catalogUtils";
 import { Form, A, Filter, Empty, Pass } from "./ui";
 import { isValid, passLink } from "./passes";
 import { download, options } from "./formUtils";
 import { registrationLabel } from "./availability";
-import type { Contest, Entry } from "../data/demo";
-const names = {
-  admin:
-    "overview events categories registrations participants teams payments coordinators announcements certificates pass reports scanner attendance results settings",
+import type { Contest, Entry, Staff } from "../data/demo";
+const sections = {
+  main: "overview access events categories registrations participants teams payments coordinators announcements certificates pass reports scanner attendance results activity settings password",
+  club: "overview events registrations teams payments scanner attendance results certificates announcements reports activity password",
+};
+const titles: Record<string, string> = {
+  pass: "Digital pass",
+  access: "Club admins",
 };
 const title = (section: string) =>
-  section === "pass"
-    ? "Digital pass"
-    : section[0].toUpperCase() + section.slice(1);
+  titles[section] || section[0].toUpperCase() + section.slice(1);
 // Keep the public fee text in step when only the amount was edited.
 function feeLabel(fee: number, label: string, before?: Contest) {
   if (/^(free|₹\s*\d+)$/i.test(label)) return fee ? "₹" + fee : "Free";
@@ -35,11 +46,12 @@ export function Auth({ page }: { page: string }) {
     { m, authNote } = useFest(),
     [note, N] = useState("");
   const reset = page === "reset",
-    forgot = page === "forgot";
+    forgot = page === "forgot",
+    signedIn = m.admin || !!m.club;
   useEffect(() => {
-    if (page === "login" && m.admin) router.replace("/admin");
-  }, [page, m.admin, router]);
-  if (page === "login" && m.admin)
+    if (page === "login" && signedIn) router.replace("/admin");
+  }, [page, signedIn, router]);
+  if (page === "login" && signedIn)
     return <section role="status">Opening dashboard…</section>;
   return (
     <section className="split account">
@@ -75,13 +87,13 @@ export function Auth({ page }: { page: string }) {
                 return N(error?.message || "If eligible, check your inbox.");
               }
               if (reset) {
-                if (!m.admin) return N("Use your admin recovery link.");
+                if (!signedIn) return N("Use your admin recovery link.");
                 const { error } = await db.auth.updateUser({
                   password: v.password,
                 });
                 if (error) return N(error.message);
               } else {
-                const { data, error } = await db.auth.signInWithPassword({
+                const { error } = await db.auth.signInWithPassword({
                   email: v.email,
                   password: v.password,
                 });
@@ -93,13 +105,6 @@ export function Auth({ page }: { page: string }) {
                         ? "Check your email and password or use Forgot password."
                         : "Sign-in failed. Check your connection and try again.",
                   );
-                if (data.user.app_metadata.ignite_role !== "admin") {
-                  useFest.setState({
-                    authNote: "This account does not have admin access.",
-                  });
-                  await db.auth.signOut({ scope: "local" });
-                  return;
-                }
               }
               if (reset) router.replace("/admin");
             } catch {
@@ -117,10 +122,11 @@ export function Auth({ page }: { page: string }) {
     </section>
   );
 }
-export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
+export function Desk({ role, tab }: { role: string; tab: string }) {
   const { m } = useFest(),
     router = useRouter();
-  const admin = m.admin;
+  const admin = m.admin,
+    allowed = admin || !!m.club;
   const [q, Q] = useState(""),
     [filter, F] = useState(""),
     [college, C] = useState(""),
@@ -130,26 +136,53 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
     [note, N] = useState(""),
     [reverse, R] = useState(false),
     [image, I] = useState(""),
-    [scan, S] = useState("");
+    [scan, S] = useState(""),
+    [club, U] = useState(""),
+    [checked, H] = useState("");
   const video = useRef<HTMLVideoElement>(null);
-  if (!admin) return <Auth page="login" />;
-  const links = names.admin.split(" "),
+  const code = scan.trim().toLowerCase();
+  const found = m.entries.find((r) =>
+    [r.id.toLowerCase(), r.id.slice(4).toLowerCase()].includes(code),
+  );
+  useEffect(() => {
+    if (!allowed) return;
+    // Other admins and new students change the list while this tab is away.
+    const seen = () =>
+      document.visibilityState === "visible" && void refreshDesk();
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, [allowed]);
+  const unknown = /^(ign-)?[0-9a-f]{8}(-[0-9a-f-]{27})?$/.test(code) && !found;
+  useEffect(() => {
+    if (!unknown || checked === code) return;
+    // The student may have registered after this list was loaded.
+    let live = true;
+    void refreshDesk().then(() => live && H(code));
+    return () => {
+      live = false;
+    };
+  }, [unknown, checked, code]);
+  useEffect(() => {
+    if (allowed && tab === "activity") void refreshDesk();
+  }, [allowed, tab]);
+  if (!allowed) return <Auth page="login" />;
+  const links = sections[admin ? "main" : "club"].split(" "),
     view = links.includes(tab) ? tab : "overview",
-    events = m.events,
+    clubs = m.categories.map((c) => [c.id, clubName(c)]),
+    events = admin ? m.events : m.events.filter((e) => e.category === m.club),
     all = m.entries;
   const event = (r: Entry) => events.find((e) => e.id === r.event);
   const opt = events.map((e) => [e.id, e.name]);
-  async function change(r: Entry, patch: Partial<Entry>) {
-    if (
-      await save({
-        entries: m.entries.map((x) => (x.id === r.id ? { ...x, ...patch } : x)),
-      })
-    )
-      N("Registration updated");
+  async function change(r: Entry, patch: object) {
+    N("");
+    if (await saveEntry(r.id, patch)) N("Registration updated");
+    // Another admin may have changed it first, so show the current state.
+    else void refreshDesk();
   }
   const rows = all.filter(
     (r) =>
       (!filter || r.event === filter) &&
+      (!club || event(r)?.category === club) &&
       (!college || college === r.college) &&
       (!pay || pay === (r.paid ? "Paid" : "Unpaid")) &&
       (view !== "teams" || r.team) &&
@@ -178,9 +211,17 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
       ? "staff"
       : (view as "categories" | "events" | "notices");
   const collection = view === "announcements" ? "notices" : key;
-  const manage =
-    admin && ["events", "categories", "staff", "notices"].includes(collection);
-  const records = manage ? m[collection] : [];
+  const manage = ["events", "categories", "staff", "notices"].includes(
+    collection,
+  );
+  const records = !manage
+    ? []
+    : admin
+      ? m[collection]
+      : collection === "events"
+        ? events
+        : m.notices.filter((n) => events.some((e) => e.id === n.event));
+  const mayCreate = admin || collection === "notices";
   const current = records.find((x) => x.id === edit);
   const shown = records.filter((x) =>
     x.name.toLowerCase().includes(q.trim().toLowerCase()),
@@ -188,16 +229,16 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
   const qrMissing = events.filter(
     (e) => registrationLabel(e, m) === "QR pending",
   );
-  async function put(list: object[]) {
-    if (!(await save({ [collection]: list }))) return;
+  async function put(item: { id: string }, removing = false) {
+    const done =
+      collection === "staff"
+        ? await saveStaff(item as Staff, removing)
+        : await saveItem(collection, item, removing);
+    if (!done) return;
     E("");
     I("");
-    N("Saved");
+    N(removing ? "Deleted" : "Saved");
   }
-  const code = scan.trim().toLowerCase();
-  const found = all.find((r) =>
-    [r.id.toLowerCase(), r.id.slice(4).toLowerCase()].includes(code),
-  );
   const exportCSV = () =>
     download(
       "registrations.csv",
@@ -259,7 +300,11 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
   return (
     <section className="desk">
       <aside>
-        <h3>{role}</h3>
+        <h3>
+          {admin
+            ? "Main admin"
+            : clubs.find(([id]) => id === m.club)?.[1] || "Club admin"}
+        </h3>
         <select
           aria-label="Admin section"
           value={view}
@@ -291,7 +336,21 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
         </button>
       </aside>
       <div className="work">
-        <h1 className="title">{title(view)}</h1>
+        <div className="desk-head">
+          <h1 className="title">{title(view)}</h1>
+          {!["settings", "password"].includes(view) && !edit && (
+            <button
+              className="desk-refresh"
+              onClick={async () => {
+                N("");
+                await refreshDesk();
+                N("List is up to date");
+              }}
+            >
+              Refresh
+            </button>
+          )}
+        </div>
         {overview && (
           <>
             {qrMissing.length > 0 && (
@@ -302,9 +361,11 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                     {qrMissing.length === 1 ? "event needs" : "events need"} a
                     payment QR.
                   </strong>{" "}
-                  Students cannot register until you add one.
+                  {admin
+                    ? "Students cannot register until you add one."
+                    : "Send the QR image to the main admin to open registration."}
                 </p>
-                <A to="admin/events">Add payment QR</A>
+                {admin && <A to="admin/events">Add payment QR</A>}
               </div>
             )}
             <div className="metrics">
@@ -315,104 +376,137 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 </article>
               ))}
             </div>
+            {admin && (
+              <>
+                <h2>Clubs</h2>
+                <ClubTotals />
+              </>
+            )}
             <div className="admin-charts">
-              {admin &&
-                ["Event", "College", "Date"].map((group) => {
-                  const labels = all.map((r) =>
-                    group === "College"
-                      ? r.college
-                      : group === "Date"
-                        ? r.date
-                        : event(r)?.name || "Archived",
-                  );
-                  const data = Array.from(new Set(labels))
-                    .sort()
-                    .map((name) => ({
-                      name,
-                      count: labels.filter((l) => l === name).length,
-                    }));
-                  return (
-                    <article key={group}>
-                      <h3>Registrations by {group}</h3>
-                      <ResponsiveContainer width="100%" height={200}>
-                        <BarChart data={data}>
-                          <XAxis
-                            dataKey="name"
-                            fontSize={11}
-                            minTickGap={18}
-                            tickFormatter={(name: string) =>
-                              name.length > 18 ? name.slice(0, 16) + "…" : name
-                            }
-                          />
-                          <YAxis width={36} allowDecimals={false} />
-                          <Tooltip />
-                          <Bar dataKey="count" fill="#d71920" />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </article>
-                  );
-                })}
+              {["Event", "College", "Date"].map((group) => {
+                const labels = all.map((r) =>
+                  group === "College"
+                    ? r.college
+                    : group === "Date"
+                      ? r.date
+                      : event(r)?.name || "Archived",
+                );
+                const data = Array.from(new Set(labels))
+                  .sort()
+                  .map((name) => ({
+                    name,
+                    count: labels.filter((l) => l === name).length,
+                  }));
+                return (
+                  <article key={group}>
+                    <h3>Registrations by {group}</h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <BarChart data={data}>
+                        <XAxis
+                          dataKey="name"
+                          fontSize={11}
+                          minTickGap={18}
+                          tickFormatter={(name: string) =>
+                            name.length > 18 ? name.slice(0, 16) + "…" : name
+                          }
+                        />
+                        <YAxis width={36} allowDecimals={false} />
+                        <Tooltip />
+                        <Bar dataKey="count" fill="#d71920" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </article>
+                );
+              })}
             </div>
             <h2>Recent registrations & activity</h2>
           </>
         )}
-        {manage ? (
+        {view === "access" ? (
+          <ClubAdmins say={N} />
+        ) : view === "activity" ? (
+          <Activity />
+        ) : view === "password" ? (
+          <Form
+            fields="password,confirm"
+            submit="Update password"
+            save={async (v) => {
+              const result = await db?.auth.updateUser({
+                password: v.password,
+              });
+              N(result?.error?.message || "Password updated");
+            }}
+          />
+        ) : manage ? (
           <>
-            <button
-              onClick={() => {
-                E("new");
-                I("");
-                N("");
-              }}
-            >
-              + Create
-            </button>
+            {mayCreate ? (
+              <button
+                onClick={() => {
+                  E("new");
+                  I("");
+                  N("");
+                }}
+              >
+                + Create
+              </button>
+            ) : (
+              <p>
+                Edit your event details here. The main admin opens registration
+                and sets the name, poster, fee, team size and payment QR.
+              </p>
+            )}
             {edit && (
               <>
-                {(collection === "events" || collection === "categories") && (
-                  <label>
-                    Upload cover image (PNG or JPEG, under 800 KB)
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg"
-                      onChange={(ev) => {
-                        const file = ev.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 800000)
-                          return N("Choose an image under 800 KB");
-                        const reader = new FileReader();
-                        reader.onload = () => I(String(reader.result));
-                        reader.readAsDataURL(file);
-                      }}
-                    />
-                  </label>
-                )}
+                {admin &&
+                  (collection === "events" || collection === "categories") && (
+                    <label>
+                      Upload cover image (PNG or JPEG, under 800 KB)
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        onChange={(ev) => {
+                          const file = ev.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 800000)
+                            return N("Choose an image under 800 KB");
+                          const reader = new FileReader();
+                          reader.onload = () => I(String(reader.result));
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  )}
                 {image && <img width="150" src={image} alt="Preview" />}
                 <Form
                   key={edit}
                   defaults={
-                    current || {
-                      fee: 0,
-                      feeLabel: "Free",
-                      size: 1,
-                      limit: 100,
-                      mode: "OFFLINE",
-                    }
+                    current ||
+                    (collection === "events"
+                      ? {
+                          fee: 0,
+                          feeLabel: "Free",
+                          size: 1,
+                          limit: 100,
+                          mode: "OFFLINE",
+                        }
+                      : {})
                   }
                   fields={
-                    collection === "events"
-                      ? "name,category,image,description,rules,fee,feeLabel,paymentQr,size,limit,deadline,day,time,venue,mode,prize,coordinators,hidden,closed"
-                      : collection === "categories"
-                        ? "name,image,description,hidden"
-                        : collection === "staff"
-                          ? "name,email,event,role,inactive"
-                          : "name,description,event,hidden"
+                    collection === "events" && !admin
+                      ? "description,rules,limit,deadline,day,time,venue,mode,prize,coordinators"
+                      : collection === "events"
+                        ? "name,category,image,description,rules,fee,feeLabel,paymentQr,size,limit,deadline,day,time,venue,mode,prize,coordinators,hidden,closed"
+                        : collection === "categories"
+                          ? "name,image,description,hidden"
+                          : collection === "staff"
+                            ? "name,email,event,role,inactive"
+                            : "name,description,event,hidden"
                   }
                   options={{
                     category: m.categories.map((c) => [c.id, c.name]),
                     role: options(["Student", "Faculty"]),
                     event:
-                      collection === "notices"
+                      collection === "notices" && admin
                         ? [["", "All students"], ...opt]
                         : opt,
                   }}
@@ -430,33 +524,42 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                       )
                     )
                       return;
-                    if (collection === "events")
+                    if (admin && collection === "events")
                       v.feeLabel = feeLabel(
                         +v.fee,
                         v.feeLabel,
                         current as Contest | undefined,
                       );
-                    if (+v.limit && +v.size > +v.limit)
+                    const size = admin
+                      ? +v.size
+                      : (current as Contest | undefined)?.size || 0;
+                    if (+v.limit && size > +v.limit)
                       return N("Team size exceeds capacity");
                     const item = {
                       ...v,
                       id: current?.id || crypto.randomUUID(),
-                      ...(collection === "events" || collection === "categories"
+                      ...(admin &&
+                      (collection === "events" || collection === "categories")
                         ? {
                             image:
                               image || v.image || "/generated/machining.webp",
                           }
                         : {}),
-                      ...(collection === "events"
-                        ? { size: +v.size, fee: +v.fee, limit: +v.limit }
+                      ...(collection === "events" ? { limit: +v.limit } : {}),
+                      ...(admin && collection === "events"
+                        ? { size: +v.size, fee: +v.fee }
                         : {}),
                     };
-                    // Editing keeps the item in place so the public order holds.
-                    void put(
-                      current
-                        ? records.map((x) => (x.id === edit ? item : x))
-                        : [item, ...records],
-                    );
+                    if (!current || collection === "staff") return put(item);
+                    const before = new Map(Object.entries(current));
+                    return put({
+                      ...Object.fromEntries(
+                        Object.entries(item).filter(
+                          ([k, x]) => x !== before.get(k),
+                        ),
+                      ),
+                      id: item.id,
+                    });
                   }}
                 />
                 <button onClick={() => E("")}>Cancel</button>
@@ -498,20 +601,22 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                   >
                     Edit
                   </button>
-                  <button
-                    onClick={() => {
-                      if (
-                        m.events.some((e) => e.category === x.id) ||
-                        all.some((r) => r.event === x.id) ||
-                        m.staff.some((s) => s.event === x.id)
-                      )
-                        return N("In use. Hide the item instead.");
-                      if (confirm("Delete " + x.name + "?"))
-                        put(records.filter((y) => y.id !== x.id));
-                    }}
-                  >
-                    Delete
-                  </button>
+                  {mayCreate && (
+                    <button
+                      onClick={() => {
+                        if (
+                          m.events.some((e) => e.category === x.id) ||
+                          all.some((r) => r.event === x.id) ||
+                          m.staff.some((s) => s.event === x.id)
+                        )
+                          return N("In use. Hide the item instead.");
+                        if (confirm("Delete " + x.name + "?"))
+                          void put(x, true);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -523,8 +628,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
               defaults={m.settings}
               submit="Save settings"
               save={async (v) => {
-                if (!(await save({ settings: { ...m.settings, ...v } })))
-                  return;
+                if (!(await saveItem("settings", v))) return;
                 N("Settings saved");
               }}
             />
@@ -587,7 +691,9 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 <>
                   <p>
                     {found.name} ·{" "}
-                    {found.attendance ? "Already checked in" : "Valid pass"}
+                    {found.attendance
+                      ? "Already checked in · " + found.attendance
+                      : "Valid pass"}
                   </p>
                   <p>
                     {[event(found)?.name, found.team, ...found.members]
@@ -595,13 +701,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                       .join(" · ")}
                   </p>
                   {!found.attendance && (
-                    <button
-                      onClick={() =>
-                        change(found, {
-                          attendance: new Date().toLocaleString(),
-                        })
-                      }
-                    >
+                    <button onClick={() => change(found, { attendance: true })}>
                       Confirm attendance
                     </button>
                   )}
@@ -616,8 +716,14 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                         ? ` · Check ₹${found.amount}, UTR ${found.utr}`
                         : "")}
                 </p>
+              ) : unknown && checked !== code ? (
+                <p role="status">Checking…</p>
               ) : (
-                "Invalid pass"
+                <p role="alert">
+                  {admin
+                    ? "Invalid pass"
+                    : "Do not admit. This is not a pass for your club's events."}
+                </p>
               ))}
           </article>
         ) : (
@@ -627,6 +733,9 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 placeholder="Search records"
                 onChange={(ev) => Q(ev.target.value)}
               />
+              {admin && (
+                <Filter values={clubs} label="clubs" value={club} set={U} />
+              )}
               <Filter values={opt} label="events" value={filter} set={F} />
               <Filter
                 values={options(Array.from(new Set(all.map((r) => r.college))))}
@@ -641,7 +750,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                 set={P}
               />
               <button onClick={() => R(!reverse)}>Reverse order</button>
-              {admin && <button onClick={exportCSV}>Export CSV</button>}
+              <button onClick={exportCSV}>Export CSV</button>
             </div>
             {view === "payments" && (
               <h2>
@@ -771,7 +880,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                       </a>
                     </div>
                   )}
-                  {view === "registrations" && (
+                  {["registrations", "payments"].includes(view) && (
                     <select
                       aria-label="Registration status (Confirmed marks payment received)"
                       value={r.status}
@@ -808,8 +917,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                         }
                         void change(r, {
                           status,
-                          amount,
-                          paid: status === "Confirmed",
+                          ...(amount === r.amount ? {} : { amount }),
                         });
                       }}
                     >
@@ -818,18 +926,24 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                       ))}
                     </select>
                   )}
-                  {view === "attendance" && (
-                    <button
-                      disabled={
-                        !!r.attendance || !r.paid || r.status !== "Confirmed"
-                      }
-                      onClick={() =>
-                        change(r, { attendance: new Date().toLocaleString() })
-                      }
-                    >
-                      Check in
-                    </button>
-                  )}
+                  {view === "attendance" &&
+                    (r.attendance ? (
+                      <button
+                        onClick={() =>
+                          confirm("Undo check-in for " + r.name + "?") &&
+                          change(r, { attendance: null })
+                        }
+                      >
+                        Undo check-in
+                      </button>
+                    ) : (
+                      <button
+                        disabled={!r.paid || r.status !== "Confirmed"}
+                        onClick={() => change(r, { attendance: true })}
+                      >
+                        Check in
+                      </button>
+                    ))}
                   {view === "results" && (
                     <Form
                       fields="round,score,winner"
@@ -853,18 +967,17 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                   )}
                   {view === "certificates" && (
                     <>
-                      {admin &&
-                        ["Participation", "Winner"].map((t) => (
-                          <button
-                            key={t}
-                            disabled={
-                              !r.attendance || (t === "Winner" && !r.winner)
-                            }
-                            onClick={() => change(r, { certificate: t })}
-                          >
-                            Generate {t}
-                          </button>
-                        ))}
+                      {["Participation", "Winner"].map((t) => (
+                        <button
+                          key={t}
+                          disabled={
+                            !r.attendance || (t === "Winner" && !r.winner)
+                          }
+                          onClick={() => change(r, { certificate: t })}
+                        >
+                          Generate {t}
+                        </button>
+                      ))}
                       {r.certificate ? (
                         <Pass r={r} cert />
                       ) : (

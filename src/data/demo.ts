@@ -60,6 +60,22 @@ export interface Staff {
   inactive?: boolean;
   results?: boolean;
 }
+export interface ClubAdmin {
+  email: string;
+  name: string;
+  club: string;
+  active: boolean;
+  login: boolean;
+  lastSignIn: string | null;
+}
+export interface Activity {
+  id: number;
+  at: string;
+  actor: string;
+  club: string | null;
+  action: string;
+  detail: string;
+}
 export interface Notice {
   id: string;
   name: string;
@@ -105,7 +121,11 @@ export const initial = {
   occupied: {} as Record<string, number>,
   cart: [] as string[],
   user: "",
+  // The main admin. A club admin has a club id instead.
   admin: false,
+  club: "",
+  access: [] as ClubAdmin[],
+  activity: [] as Activity[],
   crew: "",
 };
 export type Model = typeof initial;
