@@ -22,12 +22,17 @@ const empty: Model = {
   },
 };
 type State = {
+  adminLoadFailed: boolean;
+  // Survives the session reset that remounts the login form.
+  authNote: string;
   ready: boolean;
   error: string;
   m: Model;
   update: (patch: Partial<Model>) => void;
 };
 export const useFest = create<State>((set, get) => ({
+  adminLoadFailed: false,
+  authNote: "",
   ready: false,
   error: "",
   m: empty,
@@ -81,7 +86,13 @@ export function connect() {
       if (changed && current) sessionStorage.removeItem("ignite-cart");
       const cart = changed && current ? [] : useFest.getState().m.cart;
       current = user;
-      if (changed) useFest.setState({ ready: false, m: { ...empty, cart } });
+      if (changed)
+        useFest.setState({
+          ready: false,
+          adminLoadFailed: false,
+          error: "",
+          m: { ...empty, cart },
+        });
       setTimeout(() => {
         if (seq === version) void load(user, seq);
       }, 0);
@@ -91,6 +102,12 @@ export function connect() {
     version++;
     data.subscription.unsubscribe();
   };
+}
+export function retryDashboard() {
+  if (!db || !current || !useFest.getState().adminLoadFailed) return;
+  const seq = ++version;
+  useFest.setState({ ready: false, error: "" });
+  void load(current, seq);
 }
 async function load(user: User | null, seq: number) {
   if (!db) return;
@@ -107,6 +124,7 @@ async function load(user: User | null, seq: number) {
     Object.assign(m, { categories, events, notices, settings });
     if (user?.app_metadata.ignite_role === "admin") {
       const verified = await db.auth.getUser();
+      if (verified.error) throw verified.error;
       m.admin =
         verified.data.user?.id === user.id &&
         verified.data.user.app_metadata.ignite_role === "admin";
@@ -137,6 +155,7 @@ async function load(user: User | null, seq: number) {
   if (seq === version)
     useFest.setState({
       ready: true,
+      adminLoadFailed: !!error && user?.app_metadata.ignite_role === "admin",
       error,
       m: { ...m, cart: useFest.getState().m.cart },
     });

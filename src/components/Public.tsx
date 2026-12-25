@@ -23,38 +23,27 @@ import {
   CircleHelp,
   ChevronDown,
   ArrowUpRight,
+  Megaphone,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { A, Filter, Form, Empty } from "./ui";
 import { useFest } from "../stores/festival";
 import type { Contest } from "../data/demo";
-import { available } from "./availability";
+import { available, registrationLabel } from "./availability";
 import { options } from "./formUtils";
 import { Associations, ClubCards } from "./Associations";
-import catalog from "../data/catalog.json";
-
-// Only replace the original club illustration. Keep admin-uploaded covers.
-const originalCovers = new Map(catalog.events.map((e) => [e.id, e.image]));
-function eventCover(event: Contest, width: 768 | 1920) {
-  if (
-    width === 768 &&
-    event.thumbnail &&
-    event.image.replace(/-1920\.webp$/, "-768.webp") === event.thumbnail
-  ) {
-    return event.thumbnail;
-  }
-  return originalCovers.get(event.id) === event.image
-    ? `/event-thumbnails/${event.id}-${width}.webp`
-    : event.image;
-}
+import { clubName, dayOrder, eventCover } from "./catalogUtils";
 
 function Clock() {
   const [now, tick] = useState<number | null>(null);
   useEffect(() => {
-    tick(Date.now());
+    const initial = requestAnimationFrame(() => tick(Date.now()));
     const id = setInterval(() => tick(Date.now()), 1000);
-    return () => clearInterval(id);
+    return () => {
+      cancelAnimationFrame(initial);
+      clearInterval(id);
+    };
   }, []);
   const t = Math.max(
     0,
@@ -87,7 +76,7 @@ export function Public({ path }: { path: string }) {
     [day, D] = useState(""),
     [status, S] = useState(""),
     [sort, B] = useState(false),
-    [sent, F] = useState(false);
+    [draft, setDraft] = useState("");
   const categories = m.categories.filter((c) => !c.hidden),
     events = m.events.filter(
       (e) => !e.hidden && categories.some((c) => c.id === e.category),
@@ -103,6 +92,23 @@ export function Public({ path }: { path: string }) {
       <a href="https://www.instagram.com/ignition_2k27/">@ignition_2k27</a>
     </p>
   );
+  const notices = (event: string) => {
+    const list = m.settings.alerts
+      ? m.notices.filter((n) => !n.hidden && (n.event || "") === event)
+      : [];
+    return list.length ? (
+      <section className="announcements" aria-label="Announcements">
+        <Megaphone size={26} aria-hidden="true" />
+        <ul>
+          {list.map((n) => (
+            <li key={n.id}>
+              <strong>{n.name}</strong> <span>{n.description}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+  };
   const faq = (
     <section className="questions">
       <h2 className="title">Frequently asked questions</h2>
@@ -199,9 +205,9 @@ export function Public({ path }: { path: string }) {
               coordinators TBA
             </p>
           </div>
-          {sent ? (
-            <p>Demo complete. No message was sent.</p>
-          ) : (
+          <div className="contact-enquiry">
+            <h2>Email the organizers</h2>
+            <p>Review and send the draft in your email app.</p>
             <Form
               fields="name,email,message"
               defaults={{
@@ -210,10 +216,30 @@ export function Public({ path }: { path: string }) {
                     ? "Sponsorship enquiry: "
                     : "",
               }}
-              submit="Send demo enquiry"
-              save={() => F(true)}
+              submit="Open email draft"
+              save={({ name, email, message }) => {
+                const subject =
+                  searchParams.get("subject") === "sponsorship"
+                    ? "Sponsorship enquiry"
+                    : "IGNITION 2K27 enquiry";
+                const url =
+                  "mailto:" +
+                  m.settings.email +
+                  "?subject=" +
+                  encodeURIComponent(subject) +
+                  "&body=" +
+                  encodeURIComponent(message + "\n\n" + name + "\n" + email);
+                setDraft(url);
+                window.location.href = url;
+              }}
             />
-          )}
+            {draft && (
+              <p role="status">
+                If your email app did not open, send your message to{" "}
+                <a href={draft}>{m.settings.email}</a>.
+              </p>
+            )}
+          </div>
         </section>
         {faq}
       </>
@@ -226,54 +252,55 @@ export function Public({ path }: { path: string }) {
       </>
     );
   if (path === "sponsors") return sponsors;
-  if (path === "schedule")
+  if (path === "schedule") {
+    const byDate = [...events].sort(
+      (a, b) =>
+        dayOrder(a.day) - dayOrder(b.day) ||
+        (a.time || "99").localeCompare(b.time || "99"),
+    );
+    const dates = Array.from(new Set(byDate.map((x) => x.day)));
+    const days = dates
+      .filter((date) => !day || date === day)
+      .map((date): [string, Contest[]] => [
+        date,
+        byDate.filter((x) => x.day === date && (!cat || x.category === cat)),
+      ])
+      .filter(([, list]) => list.length);
     return (
       <section className="agenda">
         <h1 className="title">Event schedule</h1>
         <div className="tools">
-          <Filter
-            label="dates"
-            values={Array.from(new Set(events.map((e) => e.day)), (day) => [
-              day,
-              day,
-            ])}
-            value={day}
-            set={D}
-          />
+          <Filter label="dates" values={options(dates)} value={day} set={D} />
           <Filter
             label="categories"
-            values={categories.map((c) => [c.id, c.name])}
+            values={categories.map((c) => [c.id, clubName(c)])}
             value={cat}
             set={C}
           />
         </div>
-        {events
-          .filter(
-            (x) => (!day || x.day === day) && (!cat || x.category === cat),
-          )
-          .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
-          .length ? (
-          events
-            .filter(
-              (x) => (!day || x.day === day) && (!cat || x.category === cat),
-            )
-            .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
-            .map((x) => (
-              <Link className="line" href={"/events/" + x.id} key={x.id}>
-                <b>
-                  {x.day} · {x.time || "Time TBA"}
-                </b>
-                <h3>{x.name}</h3>
-                {x.venue || "Venue TBA"} <span>View event →</span>
-              </Link>
-            ))
+        {days.length ? (
+          days.map(([date, list]) => (
+            <div className="agenda-day" key={date}>
+              <h2>{date === "TBA" ? "Date to be announced" : date}</h2>
+              {list.map((x) => (
+                <Link className="line" href={"/events/" + x.id} key={x.id}>
+                  <b>{x.time || "Time TBA"}</b>
+                  <h3>{x.name}</h3>
+                  {x.venue || "Venue TBA"} <span>View event →</span>
+                </Link>
+              ))}
+            </div>
+          ))
         ) : (
           <Empty />
         )}
       </section>
     );
+  }
   if (e) {
-    const open = available(e, m);
+    const state = registrationLabel(e, m);
+    const open = state === "Open";
+    const club = categories.find((c) => c.id === e.category);
     const team =
       e.size === 0
         ? "Team"
@@ -309,14 +336,12 @@ export function Public({ path }: { path: string }) {
       <section className="event-detail">
         <Link className="event-back" href={"/events/" + e.category}>
           <ArrowLeft size={18} />
-          {categories.find((c) => c.id === e.category)?.name || "Events"}
+          {club ? clubName(club) : "Events"}
         </Link>
         <div className="event-main">
           <div className="event-heading">
             <div className="event-kicker">
-              <span data-open={open}>
-                {open ? "Registration open" : "Registration closed"}
-              </span>
+              <span data-open={open}>{open ? "Registration open" : state}</span>
               {e.mode}
             </div>
             <h1 className="title">{e.name}</h1>
@@ -354,11 +379,16 @@ export function Public({ path }: { path: string }) {
               <>
                 Register now <ArrowUpRight size={20} />
               </>
+            ) : state === "QR pending" ? (
+              "Payment QR pending"
+            ) : state === "Fee pending" ? (
+              "Fee pending"
             ) : (
               "Registration closed"
             )}
           </button>
         </div>
+        {notices(e.id)}
         <div className="event-info">
           {sections.map(({ label, value, Icon }) => (
             <details key={label} open={label === "Overview"}>
@@ -399,7 +429,7 @@ export function Public({ path }: { path: string }) {
       ? events.filter(
           (x) =>
             (!category || x.category === id) &&
-            (!status || available(x as Contest, m) === (status === "Open")),
+            (!status || registrationLabel(x as Contest, m) === status),
         )
       : categories
   )
@@ -465,13 +495,14 @@ export function Public({ path }: { path: string }) {
                 <span>Under</span>
                 <img
                   className="pragnotsav-logo"
-                  src="/branding/pragnotsav-transparent.png"
+                  src="/branding/pragnotsav-960.webp"
                   alt="Pragnotsav — Celebrating Knowledge"
                 />
               </Link>
             </div>
           </section>
 
+          {notices("")}
           <Associations labeled />
           {about}
         </>
@@ -480,14 +511,14 @@ export function Public({ path }: { path: string }) {
         {(category || path === "events") && (
           <div className="events-banner">
             <img
-              src="/branding/events-banner.png"
+              src="/branding/events-banner.webp"
               alt="Events"
               fetchPriority="high"
             />
           </div>
         )}
         <h1 className={path === "events" ? "events-heading" : "title"}>
-          {category?.name ||
+          {(category && clubName(category)) ||
             (path === "register" ? "Choose one event" : "Explore events")}
         </h1>
         {category?.description && <p>{category.description}</p>}
@@ -502,7 +533,7 @@ export function Public({ path }: { path: string }) {
             {!category && (
               <Filter
                 label="categories"
-                values={categories.map((c) => [c.id, c.name])}
+                values={categories.map((c) => [c.id, clubName(c)])}
                 value={cat}
                 set={C}
               />
@@ -510,7 +541,12 @@ export function Public({ path }: { path: string }) {
             {list && (
               <Filter
                 label="statuses"
-                values={options(["Open", "Closed"])}
+                values={options([
+                  "Open",
+                  "Closed",
+                  "QR pending",
+                  "Fee pending",
+                ])}
                 value={status}
                 set={S}
               />
@@ -528,11 +564,11 @@ export function Public({ path }: { path: string }) {
               path === "register" ? "tiles selection" : "tiles event-grid"
             }
           >
-            {cards.map((x) => (
+            {cards.map((x, index) => (
               <article key={x.id}>
                 <Link href={"/events/" + x.id}>
                   <img
-                    loading="lazy"
+                    loading={index < 4 ? "eager" : "lazy"}
                     decoding="async"
                     className={"day" in x ? "event-cover" : undefined}
                     src={"day" in x ? eventCover(x as Contest, 768) : x.image}
@@ -543,14 +579,18 @@ export function Public({ path }: { path: string }) {
                   {"day" in x && (
                     <p>
                       {(x as Contest).day} ·{" "}
-                      {(x as Contest).feeLabel || "₹" + (x as Contest).fee}
+                      {x.id === "cad-workshop" && !(x as Contest).fee
+                        ? "Fee pending"
+                        : (x as Contest).feeLabel || "₹" + (x as Contest).fee}
                     </p>
                   )}
                   <b>
-                    {"size" in x
-                      ? (available(x as Contest, m) ? "Open" : "Closed") +
-                        " · View details →"
-                      : "Explore →"}
+                    {path === "register"
+                      ? "View details →"
+                      : "size" in x
+                        ? registrationLabel(x as Contest, m) +
+                          " · View details →"
+                        : "Explore →"}
                   </b>
                 </Link>
                 {path === "register" && "size" in x && (
@@ -561,7 +601,9 @@ export function Public({ path }: { path: string }) {
                       router.push("/checkout");
                     }}
                   >
-                    {available(x as Contest, m) ? "Register now →" : "Closed"}
+                    {available(x as Contest, m)
+                      ? "Register now →"
+                      : registrationLabel(x as Contest, m)}
                   </button>
                 )}
               </article>

@@ -10,15 +10,19 @@ try {
 create table auth.users(id uuid primary key);
 create function auth.jwt() returns jsonb language sql as $$ select current_setting('request.claims',true)::jsonb $$;
 create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'sub')::uuid$$;`);
+  // SKIP_SINGLE=1 checks that the pass migration also works without 000400.
   for (const name of fs.readdirSync("supabase/migrations").sort())
-    await run(fs.readFileSync("supabase/migrations/" + name, "utf8"));
+    if (!(process.env.SKIP_SINGLE && name.includes("000400")))
+      await run(fs.readFileSync("supabase/migrations/" + name, "utf8"));
   await run("set role anon");
-  const submit = (...items) =>
-    pg.query("select ignite_register($1::jsonb,$2::jsonb) as receipt", [
+  let person = 0;
+  const submit = (...items) => send({ n: ++person }, ...items);
+  const send = ({ n, receipt = crypto.randomUUID() }, ...items) =>
+    pg.query("select ignite_register_pass($1::jsonb,$2::jsonb,$3) as receipt", [
       JSON.stringify({
         name: "Test",
-        mobile: "0000000000",
-        email: "example@example.org",
+        mobile: String(n).padStart(10, "0"),
+        email: `Example${n}@example.org`,
         college: "Test",
         branch: "Test",
         year: "1",
@@ -29,11 +33,15 @@ create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'
           members: [],
           paid: true,
           status: "Confirmed",
-          amount: 0,
+          amount: 300,
+          utr: "100000000001",
           ...i,
         })),
       ),
+      receipt,
     ]);
+  const pass = async (id) =>
+    (await pg.query("select ignite_pass($1) as p", [id])).rows[0].p;
   const catalog = (await rows("select data from ignite_catalog"))[0].data;
   assert.equal(catalog.events.length, 27);
   assert.deepEqual(
@@ -41,19 +49,88 @@ create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'
     JSON.parse(fs.readFileSync("src/data/catalog.json")).events,
   );
   await assert.rejects(submit({ event: "the-barter-race" }), /Invalid team/);
+  await assert.rejects(submit({ event: "invalid" }), /Event unavailable/);
+  // One event per registration.
   await assert.rejects(
-    submit({ event: "line-follower" }, { event: "invalid" }),
-    /Event unavailable/,
+    submit({ event: "line-follower" }, { event: "robo-race" }),
+    /Invalid registration/,
   );
+  // Paid events stay blocked until an administrator adds the payment QR.
+  await assert.rejects(
+    submit({ event: "line-follower" }),
+    /Check payment details/,
+  );
+  await run(`reset role;
+update ignite_catalog set data=jsonb_set(data,'{events}',(
+ select jsonb_agg(case when e->>'id' in ('line-follower','idea-hackathon','the-barter-race')
+  then e||'{"paymentQr":"data:image/png;base64,AAAA"}' else e end)
+ from jsonb_array_elements(data->'events') e));
+set role anon;`);
   await assert.rejects(
     submit({ event: "line-follower" }, { event: "line-follower" }),
     /Invalid registration/,
   );
-  const receipt = await submit(
-    { event: "line-follower" },
-    { event: "idea-hackathon", audience: "External" },
+  await assert.rejects(
+    submit({ event: "line-follower", utr: "123" }),
+    /Check payment details/,
   );
+  await assert.rejects(
+    submit({ event: "line-follower", amount: 1 }),
+    /Fee changed/,
+  );
+  const receipt = await submit({ event: "line-follower" });
+  await assert.rejects(
+    submit({ event: "line-follower" }),
+    /ignite_unique_payment_ref/,
+  );
+  await submit({
+    event: "idea-hackathon",
+    audience: "External",
+    amount: 100,
+    utr: "100000000002",
+  });
+  await submit({
+    event: "idea-hackathon",
+    audience: "Internal",
+    amount: 0,
+    utr: null,
+  });
   assert.deepEqual(Object.keys(receipt.rows[0]), ["receipt"]);
+
+  // Free events confirm at once. Paid and self-declared entries wait for an administrator.
+  const mine = crypto.randomUUID();
+  const free = { event: "mock-parliament", amount: 0, utr: null };
+  await send({ n: 900, receipt: mine }, free);
+  await send({ n: 900, receipt: mine }, free);
+  const [card, ...extra] = await pass(mine);
+  assert.equal(extra.length, 0, "a retry must not register twice");
+  assert.match(card.id, /^IGN-[0-9A-F]{8}$/);
+  assert.equal(card.status, "Confirmed");
+  assert.equal(card.paid, true);
+  assert.equal((await pass(receipt.rows[0].receipt))[0].status, "Pending");
+  for (const secret of ["email", "mobile", "utr", "order"])
+    assert(!(secret in card), secret + " must stay private");
+  assert.deepEqual(await pass(crypto.randomUUID()), []);
+  await assert.rejects(send({ n: 900 }, free), /Already registered/);
+  await assert.rejects(
+    send({ n: 901, receipt: null }, free),
+    /Invalid registration/,
+  );
+  const duo = await submit({
+    event: "the-barter-race",
+    team: "Duo",
+    members: ["Ravi Kumar ravi@example.org"],
+    amount: 60,
+    utr: "100000000003",
+  });
+  assert.deepEqual((await pass(duo.rows[0].receipt))[0].members, [
+    "Ravi Kumar",
+  ]);
+  // Older copies of the site keep working under the same rules.
+  await assert.rejects(
+    pg.query("select ignite_register_paid($1::jsonb,'[]'::jsonb)", ["{}"]),
+    /Invalid registration/,
+  );
   for (const t of ["ignite_entries", "ignite_staff", "ignite_profiles"])
     await assert.rejects(rows("select * from " + t), /permission denied/);
   await run(
@@ -69,13 +146,19 @@ create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'
   );
   await run(`set request.claims='{"app_metadata":{"ignite_role":"admin"}}'`);
   let records = await rows(
-    "select data from ignite_entries order by data->>'event'",
+    "select data from ignite_entries order by (data->>'amount')::int",
   );
   assert.deepEqual(
     records.map((x) => x.data.amount),
-    [100, 300],
+    [0, 0, 60, 100, 300],
   );
-  assert(records.every((x) => !x.data.paid && x.data.status === "Pending"));
+  assert(
+    records.every(
+      ({ data: x }) =>
+        x.paid === (x.event === "mock-parliament") &&
+        x.status === (x.paid ? "Confirmed" : "Pending"),
+    ),
+  );
   assert.equal(
     (await rows("select data from ignite_catalog"))[0].data.events.length,
     27,
@@ -85,7 +168,7 @@ create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'
     (await rows("select data from ignite_entries")).every((x) => x.data.paid),
   );
   console.log(
-    "PASS: migration, catalog, guest checkout, rollback, privacy, admin access",
+    "PASS: migration, catalog, guest checkout, digital pass, retry, duplicates, privacy, admin access",
   );
 } catch (e) {
   console.error(e.message, e.position);

@@ -4,15 +4,49 @@ import { z } from "zod";
 import Link from "next/link";
 import { toPng } from "html-to-image";
 import { QRCodeSVG } from "qrcode.react";
-import type { Entry } from "../data/demo";
+import { isValid, passLink, type PassEntry } from "./passes";
 import { useFest } from "../stores/festival";
 export const person = "name,email,mobile,college,branch,year";
+const optional = [
+  "time",
+  "venue",
+  "deadline",
+  "event",
+  "image",
+  "paymentQr",
+  "mode",
+  "prize",
+];
+const hints: Record<string, string> = {
+  email: "Enter a valid email address",
+  mobile: "Enter a 10-digit mobile number",
+  confirm: "Passwords must match",
+  logo: "Use an https:// link or a path starting with /",
+  image: "Use an https:// link or a path starting with /",
+};
 const labels: Record<string, string> = {
   name: "Name",
+  email: "Email",
+  branch: "Branch",
   mobile: "Mobile number",
   college: "College / institution",
   year: "Academic year",
+  password: "Password",
   confirm: "Confirm password",
+  message: "Message",
+  category: "Club / category",
+  description: "Description",
+  rules: "Rules",
+  day: "Date (for example 07 Jan 2027)",
+  time: "Start time",
+  venue: "Venue",
+  mode: "Mode (OFFLINE, ONLINE or HYBRID)",
+  prize: "Prize",
+  role: "Role",
+  inactive: "Inactive",
+  round: "Round",
+  score: "Score",
+  winner: "Result",
   terms:
     "I agree to share these details with the festival organizers for registration",
   size: "Maximum team size (1 for solo, 0 for flexible teams)",
@@ -26,7 +60,7 @@ const labels: Record<string, string> = {
   closed: "Close registration",
   hidden: "Hide from public",
 
-  deadline: "Deadline (local time)",
+  deadline: "Deadline (IST)",
   event: "Assigned event",
 };
 export type Fields = Record<string, string>;
@@ -72,15 +106,7 @@ export function Form({
           if (!["password", "confirm", "current"].includes(k))
             v[k] = v[k].trim();
           if (
-            (!v[k] &&
-              ![
-                "time",
-                "venue",
-                "deadline",
-                "event",
-                "image",
-                "paymentQr",
-              ].includes(k)) ||
+            (!v[k] && !optional.includes(k)) ||
             (k === "email" && !z.email().safeParse(v[k]).success) ||
             (k === "confirm" && v.confirm !== v.password) ||
             (k === "mobile" && !/^\d{10}$/.test(v.mobile)) ||
@@ -90,7 +116,7 @@ export function Form({
           )
             return setError(k, {
               message:
-                k === "confirm" ? "Passwords must match" : "Check this field",
+                v[k] || k === "confirm" ? hints[k] : "Fill in this field",
             });
         }
         await save(v);
@@ -152,9 +178,9 @@ export function Form({
           required:
             k === "terms" ||
             (!check &&
-              !["time", "venue", "deadline", "image"].includes(k) &&
+              (k === "event" || !optional.includes(k)) &&
               !(options?.[k]?.[0]?.[0] === "")),
-          maxLength: pass ? 80 : 1500,
+          maxLength: pass ? 80 : fields === person ? 254 : 1500,
         };
         return (
           <div key={k}>
@@ -175,7 +201,19 @@ export function Form({
               ) : (
                 <input
                   {...props}
-                  autoComplete="off"
+                  autoComplete={
+                    k === "email"
+                      ? "email"
+                      : k === "password"
+                        ? fields.includes("confirm")
+                          ? "new-password"
+                          : "current-password"
+                        : k === "mobile"
+                          ? "tel"
+                          : k === "name" && fields === person
+                            ? "name"
+                            : "off"
+                  }
                   minLength={pass && fields.includes("confirm") ? 8 : 1}
                   min={0}
                   max={num ? 100000 : undefined}
@@ -221,44 +259,119 @@ export function Form({
   );
 }
 
-export function Pass({ r, cert = false }: { r: Entry; cert?: boolean }) {
+export function Pass({
+  r,
+  cert = false,
+  link,
+  onRemove,
+}: {
+  r: PassEntry;
+  cert?: boolean;
+  link?: string;
+  onRemove?: () => void;
+}) {
   const { m } = useFest(),
-    e = m.events.find((x) => x.id === r.event);
+    e = m.events.find((x) => x.id === r.event),
+    [note, N] = useState("");
+  const state =
+    r.status === "Cancelled"
+      ? "Cancelled"
+      : isValid(r)
+        ? r.attendance
+          ? "Checked in"
+          : "Confirmed"
+        : r.amount
+          ? "Payment check pending"
+          : "Pending";
   return (
-    <article>
+    <article className="pass-card">
       <div className="ticket" id={"pass" + r.id}>
-        <img width="180" src={m.settings.logo} alt="IGNITION 2K27" />
-        <b>{cert ? r.certificate + " certificate" : "Digital pass"}</b>
-        <h2>{r.name}</h2>
-        <p>
-          {e?.name} · {r.team || "Solo"} · {e?.day}
-        </p>
-        <strong>{r.id}</strong>
-        {!cert && <QRCodeSVG value={r.id} size={104} marginSize={3} />}
+        <header>
+          <img width="180" src={m.settings.logo} alt="IGNITION 2K27" />
+          <b>{cert ? r.certificate + " certificate" : "Digital pass"}</b>
+        </header>
+        <div className="ticket-body">
+          <div>
+            {!cert && (
+              <span className="pass-state" data-state={state}>
+                {state}
+              </span>
+            )}
+            <h2>{e?.name || "Event"}</h2>
+            <p className="pass-name">{r.name}</p>
+            {(r.team || r.members.length > 0) && (
+              <p>
+                {[r.team && "Team " + r.team, ...(cert ? [] : r.members)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+            <dl>
+              {[
+                ["Date", e?.day],
+                ["Time", e?.time],
+                ["Venue", e?.venue],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v || "TBA"}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          {!cert && r.status !== "Cancelled" && (
+            <div className="pass-qr">
+              <QRCodeSVG value={r.id} size={148} marginSize={2} />
+              <strong>{r.id}</strong>
+            </div>
+          )}
+        </div>
+        {cert && <strong>{r.id}</strong>}
       </div>
-      <button
-        onClick={async () => {
-          try {
-            const a = document.createElement("a");
-            a.download = r.id + ".png";
-            a.href = await toPng(document.getElementById("pass" + r.id)!);
-            a.click();
-          } catch {
+      <div className="pass-actions">
+        <button
+          onClick={async () => {
+            try {
+              const a = document.createElement("a");
+              a.download = r.id + ".png";
+              a.href = await toPng(document.getElementById("pass" + r.id)!, {
+                pixelRatio: 2,
+                style: { margin: "0" },
+              });
+              a.click();
+            } catch {
+              window.print();
+            }
+          }}
+        >
+          Download {cert ? "certificate" : "pass"}
+        </button>
+        <button
+          onClick={() => {
+            document.getElementById("pass" + r.id)?.classList.add("printing");
             window.print();
-          }
-        }}
-      >
-        Download {cert ? "certificate" : "pass"}
-      </button>{" "}
-      <button
-        onClick={() => {
-          document.getElementById("pass" + r.id)?.classList.add("printing");
-          window.print();
-          document.querySelector(".printing")?.classList.remove("printing");
-        }}
-      >
-        Print
-      </button>
+            document.querySelector(".printing")?.classList.remove("printing");
+          }}
+        >
+          Print
+        </button>
+        {link && (
+          <button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(passLink(link));
+                N("Link copied. Anyone with it can open this pass.");
+              } catch {
+                N(passLink(link));
+              }
+            }}
+          >
+            Copy pass link
+          </button>
+        )}
+        {onRemove && <button onClick={onRemove}>Remove from device</button>}
+      </div>
+      {note && <p role="status">{note}</p>}
     </article>
   );
 }

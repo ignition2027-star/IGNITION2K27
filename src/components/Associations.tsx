@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Category, Contest } from "../data/demo";
+import { clubName } from "./catalogUtils";
 
 // Source coordinates in the supplied 963 × 540 office bearers artwork.
 const clubs = [
@@ -26,21 +27,15 @@ const labels = [
   "IE",
 ];
 
-const chapters: Record<string, { marks: number[]; title?: string }> = {
+const chapters: Record<string, { marks: number[] }> = {
   "club-u-too-can": { marks: [1] },
   "club-society-of-automotive-engineering": { marks: [5] },
-  "club-instution-of-engineers": {
-    marks: [8],
-    title: "Institution of Engineers",
-  },
-  "club-enterpreneurship-development-club": {
-    marks: [6],
-    title: "Entrepreneurship Development Club",
-  },
+  "club-instution-of-engineers": { marks: [8] },
+  "club-enterpreneurship-development-club": { marks: [6] },
   "club-institute-innovation-council": { marks: [7] },
-  "club-cyborg-eyantra": { marks: [2, 0], title: "Cyborg & e-Yantra" },
+  "club-cyborg-eyantra": { marks: [2, 0] },
   "club-indian-society-of-heating-refrigerating-and-airconditioning-engineers":
-    { marks: [3], title: "ISHRAE" },
+    { marks: [3] },
 };
 
 export function ClubCards({
@@ -80,7 +75,7 @@ export function ClubCards({
                 <img className="chapter-mark" src={category.image} alt="" />
               )}
             </div>
-            <h3>{chapter?.title || category.name}</h3>
+            <h3>{clubName(category)}</h3>
             {titles.length ? (
               <ul>
                 {titles.map((title, i) => (

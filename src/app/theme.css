@@ -248,11 +248,6 @@ aside a {
     url("/generated/lion.webp") right center/contain no-repeat;
   border: 1px solid #d4a345;
 }
-.ticket:after {
-  content: "DEMO";
-  color: #ffcb7977;
-  font: bold 48px Rajdhani;
-}
 .ticket svg {
   background: white;
   margin-top: 10px;
@@ -2294,5 +2289,703 @@ main .associations {
   .event-info details p {
     padding: 0 14px 14px;
     font-size: 14px;
+  }
+}
+
+/* Admin workspace */
+.festival.interior > section.desk {
+  width: 100%;
+  max-width: 1650px;
+  margin-inline: auto;
+  padding-inline: clamp(12px, 3vw, 48px);
+  gap: 24px;
+}
+.desk aside select {
+  display: none;
+}
+.desk aside > button {
+  width: 100%;
+}
+.desk .work > article,
+.desk .admin-charts article {
+  border-radius: 10px;
+  background: var(--surface);
+  padding: clamp(14px, 2vw, 24px);
+}
+.desk .work :is(article, form, details, div, label) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk .work :is(img, video, canvas, button, select, input, textarea) {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.desk .work :is(button, summary) {
+  white-space: normal;
+  min-height: 44px;
+}
+.desk .work :is(button, select, input) {
+  scroll-margin-top: 100px;
+}
+.desk .work > article > :is(select, button, input) {
+  margin: 6px 4px 0 0;
+}
+.desk .work summary {
+  padding-block: 11px;
+  color: #ffcf87;
+}
+.desk .work .metrics {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.desk .metrics article {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px;
+  margin: 0;
+}
+.desk .metrics b {
+  font-size: clamp(23px, 2vw, 32px);
+  font-variant-numeric: tabular-nums;
+}
+.desk .admin-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.desk .admin-charts article {
+  margin: 0;
+}
+.desk .admin-charts h3 {
+  font-size: 21px;
+  margin: 0 0 16px;
+}
+.desk .record-actions,
+.desk .admin-pages {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.desk .admin-pages {
+  justify-content: center;
+}
+.desk .work .tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.desk .work .tools > * {
+  width: 100%;
+  margin: 0;
+}
+@media (max-width: 1050px) {
+  .festival .desk aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 10px;
+    overflow: visible;
+    max-height: none;
+    white-space: normal;
+    margin-bottom: 20px;
+  }
+  .desk aside :is(a, h3) {
+    display: none;
+  }
+  .desk aside select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .desk aside button {
+    margin: 0;
+  }
+  .desk .work .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .desk .work .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .desk .work .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk .work .title {
+    font-size: clamp(22px, 6vw, 30px);
+  }
+  .desk .work h2 {
+    font-size: 24px;
+  }
+  .desk .work h3 {
+    font-size: 20px;
+  }
+  .desk .work .tools :is(input, select) {
+    grid-column: 1/-1;
+  }
+  .desk .work .tools button {
+    padding-inline: 5px;
+  }
+  .desk .record-actions button {
+    flex: 1;
+    margin: 0;
+  }
+  .desk .work > article > :is(button, select, input),
+  .desk .fields > button {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+  .desk .work input[type="file"] {
+    width: 100%;
+    padding: 9px 6px;
+  }
+  .desk .work .panel {
+    padding: 14px;
+  }
+  .desk .work .ticket {
+    width: 100%;
+    padding: 12px;
+  }
+}
+.desk .admin-charts .recharts-responsive-container {
+  overflow: clip;
+}
+.desk .admin-charts .recharts-default-tooltip {
+  max-width: min(240px, 60vw);
+  white-space: normal !important;
+  color: #240a0c;
+}
+
+/* One-event checkout */
+.interior .checkout-flow .split {
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: clamp(20px, 4vw, 58px);
+}
+.interior .checkout-flow .registration-steps {
+  max-width: 680px;
+  gap: 0;
+}
+.checkout-flow .registration-steps li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font:
+    700 18px Rajdhani,
+    sans-serif;
+  text-transform: uppercase;
+  counter-increment: stage;
+}
+.checkout-flow .registration-steps li::before {
+  content: counter(stage, decimal-leading-zero);
+  color: #ffcf83;
+}
+.checkout-flow .fields:has(input[name="college"]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.checkout-flow .fields > button,
+.checkout-flow .fields > div:has(input[name="college"], input[name="name"]) {
+  grid-column: 1/-1;
+}
+.checkout-flow .fields label {
+  color: #ffdebc;
+  text-transform: none;
+  font-weight: 600;
+}
+.interior .checkout-flow .fields input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  color: #fff;
+}
+.checkout-flow .fields button.button {
+  width: 100%;
+  margin: 10px 0 0;
+}
+.interior .checkout-flow .checkout-event {
+  margin: 12px 0;
+  overflow: hidden;
+  padding: 0 20px 20px;
+  border-top: 2px solid #ec3020;
+}
+.checkout-event img {
+  display: block;
+  margin: 0 -20px 18px;
+  width: calc(100% + 40px);
+  max-width: none;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  background: #110506;
+}
+.checkout-event h2,
+.contact-enquiry h2 {
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  color: #ffd284;
+}
+.checkout-event h3 {
+  margin-block: 8px;
+}
+.checkout-event p:empty {
+  display: none;
+}
+.checkout-event a {
+  margin: 0;
+}
+.payment-review img {
+  max-width: 100%;
+  padding: 10px;
+  background: white;
+  margin: 16px auto;
+  border-radius: 10px;
+}
+.payment-review a {
+  display: block;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.review-person {
+  border-left: 3px solid #f13023;
+  padding: 10px 18px;
+  background: #210a0b;
+  margin: 12px 0 20px;
+}
+.review-person p {
+  margin: 4px 0;
+}
+.receipt code {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 16px;
+  border: 1px dashed #dd943e;
+  margin-bottom: 24px;
+  color: #ffcb70;
+}
+@media (max-width: 800px) {
+  .interior .checkout-flow .split {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+  }
+  .interior .checkout-flow .checkout-event {
+    display: grid;
+    grid-template-columns: 30% 1fr;
+    gap: 6px 12px;
+    align-items: center;
+    padding: 12px;
+    margin: 0 0 8px;
+  }
+  .checkout-event img {
+    grid-row: 1/3;
+    width: 100%;
+    margin: 0;
+  }
+  .checkout-event h2 {
+    display: none;
+  }
+  .checkout-event h3 {
+    font-size: 18px;
+    margin: 0;
+  }
+  .checkout-event p {
+    font-size: 13px;
+    margin: 3px 0;
+  }
+  .interior .checkout-event .button {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 38px;
+    padding: 8px 18px;
+    font-size: 14px;
+  }
+  .checkout-flow .registration-steps li {
+    font-size: 14px;
+    gap: 4px;
+  }
+}
+@media (max-width: 540px) {
+  .checkout-flow .fields:has(input[name="college"]) {
+    grid-template-columns: 100%;
+  }
+  .checkout-flow .registration-steps li::before {
+    display: none;
+  }
+}
+
+.interior .catalog .selection article > button {
+  width: auto;
+  align-self: stretch;
+}
+.interior .catalog .selection article > button:enabled {
+  background: linear-gradient(110deg, #db161e, #9c050b);
+  color: white;
+}
+.interior .catalog .selection article > button:disabled {
+  color: #f2c7ac;
+  border-color: #69312b;
+  opacity: 1;
+}
+.interior .checkout-flow .checkout-event .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 15px;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Announcements */
+.festival > section.announcements {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-block: 16px;
+  background: linear-gradient(90deg, #4a0c0e, #230809 60%, #3a0a0c);
+  border-bottom: 1px solid #ffbd6338;
+}
+.event-detail .announcements {
+  display: flex;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid #b5762f;
+  border-radius: 8px;
+}
+.announcements svg {
+  flex: none;
+  color: #ffc66a;
+}
+.announcements ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.announcements li {
+  line-height: 1.5;
+  color: #f4e4df;
+}
+.announcements strong {
+  color: #ffd284;
+  margin-right: 6px;
+}
+
+/* Schedule by day */
+.agenda-day {
+  margin-top: 30px;
+}
+.interior .agenda-day h2 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 28px);
+  color: #ffd284;
+}
+.interior .agenda .agenda-day .line b {
+  flex-basis: 90px;
+}
+
+/* Forms, policy and receipt */
+.festival label {
+  text-transform: none;
+}
+.festival .fields small[role="alert"] {
+  display: block;
+  margin: -6px 0 12px;
+  color: #ffb4a6;
+}
+.policy article {
+  max-width: 800px;
+}
+.policy h2 {
+  font-size: 22px;
+  margin: 0;
+  color: #ffd284;
+}
+.receipt code {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+/* Admin records */
+.interior .desk {
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+.interior .desk aside {
+  padding: 14px;
+}
+.interior .desk aside a {
+  padding: 8px 12px;
+  overflow-wrap: normal;
+}
+.desk-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 14px 20px;
+  border: 1px solid #d08a35;
+  border-radius: 10px;
+  background: #33190a;
+}
+.desk-alert p {
+  flex: 1 1 300px;
+  margin: 0;
+}
+.desk-alert strong {
+  color: #ffd284;
+}
+.interior .desk .record-search {
+  display: block;
+  width: 100%;
+  margin: 14px 0;
+}
+.record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.record-meta span {
+  padding: 3px 10px;
+  border: 1px solid #8a4a42;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f2c7ac;
+}
+.record-meta span[data-state="Open"] {
+  border-color: #3c9c74;
+  color: #7ee9b8;
+}
+.record-meta span[data-state="QR pending"],
+.record-meta span[data-state="Fee pending"] {
+  border-color: #d08a35;
+  color: #ffd284;
+}
+@media (max-width: 1050px) {
+  .interior .desk aside {
+    padding: 10px;
+  }
+}
+.interior .catalog article > a:has(img.event-cover) {
+  align-items: stretch;
+}
+
+/* Digital pass */
+.interior .pass-card {
+  max-width: 720px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.interior .pass-card .ticket {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(120deg, #2b0709, #120405 60%, #3a0a0c);
+}
+.ticket header {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: auto;
+  padding: 14px 22px;
+  background: linear-gradient(100deg, #7d0a12, #3d0609);
+  border-bottom: 2px dashed #d4a34588;
+}
+.ticket header img {
+  width: 130px;
+  margin: 0;
+}
+.ticket header b {
+  font:
+    700 16px Rajdhani,
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffd284;
+}
+.ticket-body {
+  display: flex;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 20px 22px 22px;
+}
+.ticket-body > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.interior .ticket h2 {
+  margin: 12px 0 4px;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.ticket p {
+  margin: 4px 0;
+  color: #f0d9d2;
+  overflow-wrap: anywhere;
+}
+.ticket .pass-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+}
+.ticket dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin: 18px 0 0;
+}
+.ticket dt {
+  font-size: 12px;
+  color: #d9a99c;
+}
+.ticket dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+}
+.pass-qr {
+  flex: none;
+  text-align: center;
+}
+.interior .ticket .pass-qr svg {
+  display: block;
+  margin: 0 auto 8px;
+  border-radius: 8px;
+}
+.pass-qr strong {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: #ffd284;
+}
+.ticket > strong {
+  display: block;
+  padding: 0 22px 20px;
+  color: #ffd284;
+}
+.pass-state {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid #e0a04c;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffd284;
+}
+.pass-state:is([data-state="Confirmed"], [data-state="Checked in"]) {
+  border-color: #4fb887;
+  color: #8ff0c0;
+}
+.pass-state[data-state="Cancelled"] {
+  border-color: #ff8379;
+  color: #ffb4a6;
+}
+.pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.pass-actions button {
+  margin: 0;
+}
+.pass-note {
+  max-width: 720px;
+  padding: 12px 16px;
+  border-left: 3px solid #e0a04c;
+  background: #2a1309;
+}
+.pass-note[data-state="Confirmed"] {
+  border-color: #4fb887;
+  background: #0b2419;
+}
+.pass-lookup {
+  max-width: 720px;
+}
+.pass-lookup input {
+  width: 100%;
+}
+.record-actions a {
+  align-self: center;
+}
+
+/* Team and payment steps */
+.team-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  margin: 14px 0;
+  padding: 10px 16px 14px;
+  border: 1px solid #69312b;
+  border-radius: 8px;
+}
+.team-form legend {
+  padding: 0 8px;
+  font-weight: 700;
+  color: #ffd284;
+}
+.interior .team-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+.team-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.team-size button {
+  margin: 0;
+}
+.payment-review img {
+  display: block;
+}
+.payment-review ol {
+  margin: 0 0 18px;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+.interior .payment-review label input {
+  width: 100%;
+  min-height: 48px;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+@media (max-width: 540px) {
+  .ticket-body {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+  .ticket header {
+    padding: 12px 16px;
+  }
+  .ticket header img {
+    width: 110px;
+  }
+  .team-form fieldset {
+    grid-template-columns: 100%;
   }
 }

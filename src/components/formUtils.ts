@@ -1,8 +1,10 @@
-export function download(name: string, content: string) {
+export function download(
+  name: string,
+  content: string,
+  type = "text/plain;charset=utf-8",
+) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([content], { type: "text/plain;charset=utf-8" }),
-  );
+  a.href = URL.createObjectURL(new Blob([content], { type }));
   a.download = name;
   a.click();
   URL.revokeObjectURL(a.href);

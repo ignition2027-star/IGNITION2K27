@@ -1,21 +1,34 @@
-# IGNITION 2K27 · Frontend demonstration
+# IGNITION 2K27
 
-Use Node 22 LTS or newer. Run npm ci --legacy-peer-deps, then npm run dev. Open http://localhost:3000. For a production-style local check run npm run build and npm start. The target domain ignition.anits.edu.in is not configured. Do not deploy the legacy Vite files.
+Event site and registration for the ANITS Mechanical Engineering festival, 7–8 January 2027. Built with Next.js, Zustand and Supabase.
 
-All records are fictional. Use only sample details. Demo password for all roles is ignition27. No email, payment, identity check, official pass or certificate is issued.
+## Run it
 
-| Route | Email | Use |
-| --- | --- | --- |
-| /auth/login | student@example.test | Student, sample pass DEMO-100 |
-| /admin | admin@example.test | Event management, reports and certificates |
-| /coordinator | crew@example.test | Prototype Expo attendance and results |
+Use Node 22 LTS or newer.
 
-Use the same tab for all roles. On /register select a team and solo event. Continue, enter dummy details, add a teammate as Name member@example.test, review and simulate failure or success. Check /student/pass. Open /coordinator/scanner and enter DEMO-100 or scan the demo QR with a supported camera. Check in once, then verify the duplicate state. In /admin/certificates select the same event and generate a sample certificate for an attendee. Check /student/certificates. Browser printing can save a PDF. Test /maintenance, /denied and an unknown path.
+1. Run `npm ci --legacy-peer-deps`.
+2. Copy `.env.example` to `.env.local` and fill it in. With `NEXT_PUBLIC_GUEST_REGISTRATION=enabled` the site reads and writes the **live** Supabase project, so test registrations are real records. Set it to `disabled` for an offline preview that saves nothing.
+3. Run `npm run dev` and open http://localhost:3000. For a production check run `npm run build` and `npm start`.
 
-The App Router catch-all dispatches public, auth, checkout and dashboard views from src/app/Site.tsx. src/components contains the forms, screens and ticket. src/data/demo.ts defines the typed model and fixtures. Zustand uses src/services/index.ts for session storage. Closing the tab clears session data. Remember me stores the fictional email in local storage. Uploaded images are data URLs subject to browser storage quotas. All dashboard roles are simulations. Never use this client for real authorization.
+## How registration works
 
-## College IT integration
+1. A student picks one event, enters their details and, for team events, the team members. No account is needed.
+2. For a paid event the student scans the event's UPI QR, pays, and submits the 12-digit reference (UTR).
+3. An administrator opens `/admin/registrations`, checks the UTR against the receiving account and sets the status to Confirmed.
+4. Every student gets a digital pass with a QR right after submitting, at `/pass/<receipt>`. Free events are confirmed at once. Paid events and the Idea Hackathon show as pending until an administrator confirms them; the link and QR stay the same.
+5. `/pass` lists the passes registered on that device. If a student loses the link, use **Copy pass link** or **Email pass link** in `/admin/registrations`.
+6. At the gate, `/admin/scanner` reads the QR or accepts the typed pass ID (`IGN-` and 8 characters) and refuses pending or cancelled passes. Camera scanning needs a browser with `BarcodeDetector`, such as Chrome on Android. On other devices type the ID.
 
-NEXT_PUBLIC_API_BASE_URL is reserved for the future public API address. No secrets go in public environment variables. Replace the mock load/save adapter and selectors with authenticated college endpoints and refactor client-side mutations into server-authorized commands. Implement password reset, coordinator assignments, role checks, capacity and duplicate checks, payment reconciliation, audit logging, server-issued signed tickets, attendance and certificate verification. Replace generated event illustrations and demo content with approved materials. Confirm fees, deadlines, schedules, contacts, policy text and sponsor assets before launch. Camera access needs HTTPS or localhost and browser support. Manual ID entry works without camera access.
+The same email or mobile number can register only once for an event. Submitting again after a lost connection never creates a second registration.
 
-Previous Vite code, festival.ts and check-fest.mjs are inactive and unrelated to Next.js. Do not use the old local admin key. No production backend is included.
+A paid event stays closed to students until an administrator uploads its payment QR in `/admin/events`. The dashboard lists how many are missing.
+
+## Code map
+
+- `src/app/Site.tsx` picks the screen for each path.
+- `src/components` holds the public pages, checkout and admin desk.
+- `src/stores/festival.ts` loads and saves data through Supabase.
+- `src/data/catalog.json` is the bundled event list used offline and before the live list loads.
+- `supabase` holds the migrations, database test and rollout notes. See [supabase/README.md](supabase/README.md).
+
+`src/App.tsx`, `src/main.tsx`, `festival.ts`, `check-fest.mjs` and the Vite config belong to an earlier version. Next.js does not use them.
