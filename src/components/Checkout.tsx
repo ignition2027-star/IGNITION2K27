@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { db, useFest } from "../stores/festival";
 import { A, Form, person } from "./ui";
 import { available, remaining } from "./availability";
-import { eventCover } from "./catalogUtils";
+import { eventCover, retryCover } from "./catalogUtils";
 import { fetchPass, newReceipt, rememberPass } from "./passes";
 const years = [
   ["", "Select year"],
@@ -446,7 +446,15 @@ function Registration({ id }: { id: string }) {
           )}
         </div>
         <article className="checkout-event">
-          <img src={eventCover(event, 768)} alt="" />
+          <img
+            ref={(img) => {
+              if (img?.complete && !img.naturalWidth)
+                retryCover(img, event, 768);
+            }}
+            onError={(ev) => retryCover(ev.currentTarget, event, 768)}
+            src={eventCover(event, 768)}
+            alt=""
+          />
           <h2>Selected event</h2>
           <div>
             <h3>{event.name}</h3>

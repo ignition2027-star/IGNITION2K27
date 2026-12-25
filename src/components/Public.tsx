@@ -24,6 +24,7 @@ import {
   ChevronDown,
   ArrowUpRight,
   Megaphone,
+  Phone,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -33,7 +34,37 @@ import type { Contest } from "../data/demo";
 import { available, registrationLabel } from "./availability";
 import { options } from "./formUtils";
 import { Associations, ClubCards } from "./Associations";
-import { clubName, dayOrder, eventCover } from "./catalogUtils";
+import { clubName, dayOrder, eventCover, retryCover } from "./catalogUtils";
+
+function CoordinatorList({ contacts }: { contacts: string }) {
+  return (
+    <ul className="event-contacts">
+      {contacts
+        .split(/\r?\n/)
+        .filter((line) => line.trim())
+        .map((line, i) => {
+          const match = line
+            .trim()
+            .match(/^(.+?)\s*[·:–-]?\s*(?:\+?91[ -]?)?(\d{10})$/);
+          return (
+            <li key={i}>
+              {match ? (
+                <a href={"tel:+91" + match[2]}>
+                  <span>{match[1].trim()}</span>
+                  <strong>
+                    <Phone size={16} aria-hidden="true" />
+                    {match[2]}
+                  </strong>
+                </a>
+              ) : (
+                line
+              )}
+            </li>
+          );
+        })}
+    </ul>
+  );
+}
 
 function Clock() {
   const [now, tick] = useState<number | null>(null);
@@ -193,17 +224,36 @@ export function Public({ path }: { path: string }) {
       />
     </section>
   );
-  if (path === "contact")
+  if (path === "contact") {
+    const groups = new Map<string, Contest[]>();
+    for (const event of events) {
+      const contacts = event.coordinators?.trim();
+      if (contacts && contacts !== "TBA")
+        groups.set(contacts, [...(groups.get(contacts) ?? []), event]);
+    }
     return (
       <>
         <section className="split">
           <div>
             <h1 className="title">Contact</h1>
             {contact}
-            <p>
-              ANITS, Visakhapatnam · Campus address and faculty / student
-              coordinators TBA
-            </p>
+            <p>Department of Mechanical Engineering · ANITS, Visakhapatnam</p>
+            <h2>Event coordinators</h2>
+            {Array.from(groups, ([contacts, list]) => (
+              <div key={contacts} className="contact-group">
+                <div className="contact-events">
+                  {list.map((item) => (
+                    <Link key={item.id} href={"/events/" + item.id}>
+                      {item.name} ↗
+                    </Link>
+                  ))}
+                </div>
+                <CoordinatorList contacts={contacts} />
+              </div>
+            ))}
+            {events.some(
+              (item) => !groups.has(item.coordinators?.trim() || ""),
+            ) && <p>For other events, email the organizers.</p>}
           </div>
           <div className="contact-enquiry">
             <h2>Email the organizers</h2>
@@ -244,6 +294,7 @@ export function Public({ path }: { path: string }) {
         {faq}
       </>
     );
+  }
   if (path === "about")
     return (
       <>
@@ -330,7 +381,18 @@ export function Public({ path }: { path: string }) {
       { label: "Event format", value: e.mode, Icon: Layers },
       { label: "Judging criteria", value: null, Icon: Scale },
       { label: "Prizes", value: e.prize, Icon: Trophy },
-      { label: "Contact", value: contact, Icon: Mail },
+      {
+        label: "Contact",
+        value: (
+          <>
+            {e.coordinators?.trim() && e.coordinators.trim() !== "TBA" && (
+              <CoordinatorList contacts={e.coordinators} />
+            )}
+            {contact}
+          </>
+        ),
+        Icon: Mail,
+      },
     ];
     return (
       <section className="event-detail">
@@ -353,7 +415,16 @@ export function Public({ path }: { path: string }) {
             rel="noopener noreferrer"
             aria-label={"Open full-size artwork for " + e.name}
           >
-            <img src={eventCover(e, 1920)} alt={e.name} fetchPriority="high" />
+            <img
+              ref={(img) => {
+                if (img?.complete && !img.naturalWidth)
+                  retryCover(img, e, 1920);
+              }}
+              onError={(ev) => retryCover(ev.currentTarget, e, 1920)}
+              src={eventCover(e, 1920)}
+              alt={e.name}
+              fetchPriority="high"
+            />
             <Expand size={34} />
           </a>
           <dl className="event-facts">
@@ -571,6 +642,14 @@ export function Public({ path }: { path: string }) {
                     loading={index < 4 ? "eager" : "lazy"}
                     decoding="async"
                     className={"day" in x ? "event-cover" : undefined}
+                    ref={(img) => {
+                      if (img?.complete && !img.naturalWidth && "day" in x)
+                        retryCover(img, x as Contest, 768);
+                    }}
+                    onError={(ev) => {
+                      if ("day" in x)
+                        retryCover(ev.currentTarget, x as Contest, 768);
+                    }}
                     src={"day" in x ? eventCover(x as Contest, 768) : x.image}
                     alt=""
                   />

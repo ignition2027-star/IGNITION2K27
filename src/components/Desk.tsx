@@ -401,7 +401,7 @@ export function Desk({ role, tab }: { role: keyof typeof names; tab: string }) {
                   }
                   fields={
                     collection === "events"
-                      ? "name,category,image,description,rules,fee,feeLabel,paymentQr,size,limit,deadline,day,time,venue,mode,prize,hidden,closed"
+                      ? "name,category,image,description,rules,fee,feeLabel,paymentQr,size,limit,deadline,day,time,venue,mode,prize,coordinators,hidden,closed"
                       : collection === "categories"
                         ? "name,image,description,hidden"
                         : collection === "staff"

@@ -2151,7 +2151,8 @@ main .associations {
 }
 .event-art img {
   width: 100%;
-  aspect-ratio: 16/9;
+  display: block;
+  height: auto;
   object-fit: contain;
   background: #100708;
   clip-path: inherit;
@@ -2987,5 +2988,69 @@ main .associations {
   }
   .team-form fieldset {
     grid-template-columns: 100%;
+  }
+}
+
+/* Public coordinator directory */
+.interior .split:has(.contact-enquiry) {
+  align-items: start;
+}
+.contact-events,
+.event-contacts li a,
+.event-contacts strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.contact-events {
+  margin: 16px 0 10px;
+}
+.contact-events a {
+  font:
+    700 15px Rajdhani,
+    sans-serif;
+  padding: 6px 10px;
+  background: #29090b;
+  border: 1px solid #92332b;
+  border-radius: 6px;
+}
+.event-contacts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid #71302b;
+  border-radius: 9px;
+}
+.event-info .event-contacts {
+  margin: 0 14px 14px;
+}
+.event-contacts li + li {
+  border-top: 1px solid #68312c;
+}
+.event-contacts li a {
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 12px 15px;
+  font-size: 15px;
+}
+.event-contacts a span {
+  color: #fff2ee;
+  font-weight: 600;
+}
+.event-contacts a:hover,
+.event-contacts a:focus-visible {
+  background: #471014;
+}
+.event-contacts strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .event-contacts li a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
   }
 }

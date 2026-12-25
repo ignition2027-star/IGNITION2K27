@@ -14,6 +14,7 @@ const optional = [
   "event",
   "image",
   "paymentQr",
+  "coordinators",
   "mode",
   "prize",
 ];
@@ -52,6 +53,7 @@ const labels: Record<string, string> = {
   size: "Maximum team size (1 for solo, 0 for flexible teams)",
   limit: "Participant capacity (0 if unspecified)",
   fee: "Fee in ₹",
+  coordinators: "Public event contacts · one per line: Name · 10-digit mobile",
   paymentQr: "Payment QR · public PNG or JPEG, up to 150 KB",
   feeLabel: "Public fee description",
   alerts: "Show announcements",
@@ -194,9 +196,12 @@ export function Form({
                     </option>
                   ))}
                 </select>
-              ) : check ? null : ["description", "rules", "message"].includes(
-                  k,
-                ) ? (
+              ) : check ? null : [
+                  "description",
+                  "rules",
+                  "message",
+                  "coordinators",
+                ].includes(k) ? (
                 <textarea {...props} />
               ) : (
                 <input
