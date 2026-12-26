@@ -29,6 +29,7 @@ import {
   Phone,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { address } from "./policyPages";
 import Link from "next/link";
 import { A, Filter, Form, Empty } from "./ui";
 import { useFest, useLive } from "../stores/festival";
@@ -272,7 +273,11 @@ export function Public({ path }: { path: string }) {
           <div>
             <h1 className="title">Contact</h1>
             {contact}
-            <p>Department of Mechanical Engineering · ANITS, Visakhapatnam</p>
+            <address>
+              {address.map((line) => (
+                <div key={line}>{line}</div>
+              ))}
+            </address>
             <h2>Event coordinators</h2>
             {Array.from(groups, ([contacts, list]) => (
               <div key={contacts} className="contact-group">

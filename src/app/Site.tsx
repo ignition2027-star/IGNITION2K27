@@ -7,6 +7,8 @@ import styles from "./navigation.module.css";
 import dynamic from "next/dynamic";
 import { connect, retryDashboard, useFest } from "../stores/festival";
 import { Public } from "../components/Public";
+import { Policy } from "../components/Policies";
+import { address, isPolicy, policies } from "../components/policyPages";
 import { AnitsLogo } from "../components/Associations";
 
 const loading = () => (
@@ -36,49 +38,6 @@ export default function Site() {
   useEffect(connect, []);
   const path = usePathname().slice(1) || "home";
   return <PageContent key={path} path={path} />;
-}
-
-function Policy({ page, email }: { page: string; email: string }) {
-  const sections =
-    page === "privacy"
-      ? [
-          [
-            "What we collect",
-            "Your name, email, mobile number, college, branch, academic year and event choice. Team events also need each member's name and email. Paid events need your UPI reference number.",
-          ],
-          [
-            "Digital pass",
-            "Your browser remembers your pass link so you can reopen it. Anyone with the link can see the name, team, event and status on the pass. On a shared computer, use Remove from device on the My pass page.",
-          ],
-          [
-            "How it is used",
-            "Festival administrators use these details to confirm registrations, verify payments and run the events. The details are stored in the festival database on Supabase.",
-          ],
-        ]
-      : [
-          [
-            "Registration",
-            "Free events are confirmed when you submit. Paid events and the Idea Hackathon stay pending until an organizer confirms them. Give accurate details and get your team members' agreement before you share theirs.",
-          ],
-          [
-            "Payment",
-            "For paid events, scan the event QR, pay the exact amount and submit the 12-digit UPI reference. Organizers check the payment before confirming. Never share your UPI PIN.",
-          ],
-        ];
-  return (
-    <section className="policy">
-      <h1 className="title">{page}</h1>
-      {sections.map(([heading, text]) => (
-        <article key={heading}>
-          <h2>{heading}</h2>
-          <p>{text}</p>
-        </article>
-      ))}
-      <p>
-        Questions? Email <a href={"mailto:" + email}>{email}</a>.
-      </p>
-    </section>
-  );
 }
 
 function PageContent({ path }: { path: string }) {
@@ -214,8 +173,8 @@ function PageContent({ path }: { path: string }) {
           <Checkout />
         ) : role === "pass" ? (
           <StudentPass receipt={tab} />
-        ) : ["privacy", "terms"].includes(role) ? (
-          <Policy page={role} email={m.settings.email} />
+        ) : isPolicy(role) && !tab ? (
+          <Policy page={role} />
         ) : (
           <Public path={path} />
         )}
@@ -242,15 +201,17 @@ function PageContent({ path }: { path: string }) {
           <h2>Contact</h2>
           <a href={"mailto:" + m.settings.email}>{m.settings.email}</a>
           <a href="https://www.instagram.com/ignition_2k27/">@ignition_2k27</a>
-          <span>ANITS, Visakhapatnam</span>
+          <address>{address.join(", ")}</address>
         </div>
         <div>
           <h2>More</h2>
-          {["privacy", "terms", "admin"].map((n) => (
-            <Link href={"/" + n} key={n}>
-              {n === "admin" ? "Admin login" : n}
-            </Link>
-          ))}
+          {Object.entries({ ...policies, admin: "Admin login" }).map(
+            ([page, label]) => (
+              <Link href={"/" + page} key={page}>
+                {label}
+              </Link>
+            ),
+          )}
         </div>
       </footer>
     </>

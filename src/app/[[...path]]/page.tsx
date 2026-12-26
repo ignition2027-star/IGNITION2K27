@@ -11,8 +11,11 @@ const titles: Record<string, string> = {
   register: "Register",
   checkout: "Registration",
   pass: "My pass",
-  privacy: "Privacy",
-  terms: "Terms",
+  pricing: "Pricing",
+  terms: "Terms and Conditions",
+  privacy: "Privacy Policy",
+  refunds: "Cancellation and Refund Policy",
+  delivery: "Shipping and Delivery Policy",
   admin: "Admin",
   auth: "Admin login",
 };

@@ -449,6 +449,21 @@ function Registration({ id }: { id: string }) {
                       ? "You get your digital pass right away. It becomes valid once an organizer confirms your registration."
                       : "You get your confirmed digital pass right away."}
                   </p>
+                  <p>
+                    Read the{" "}
+                    <a href="/terms" target="_blank">
+                      Terms & Conditions
+                    </a>
+                    ,{" "}
+                    <a href="/privacy" target="_blank">
+                      Privacy Policy
+                    </a>{" "}
+                    and{" "}
+                    <a href="/refunds" target="_blank">
+                      Cancellation & Refund Policy
+                    </a>{" "}
+                    before you submit.
+                  </p>
                   <Form
                     fields="terms"
                     submit={db ? "Submit and get pass" : "Preview submission"}
