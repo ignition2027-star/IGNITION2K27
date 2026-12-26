@@ -39,9 +39,11 @@ Then run 20261226001000_club_posters.sql once, **before** deploying the version 
 
 Then run 20261226001100_reuse_cancelled_utr.sql once. It lets a student register again with the same UTR after their earlier registration is cancelled. The site works with or without it.
 
+Then run 20261226001200_club_payment_qr.sql once, **before** deploying the version of the site that shows the payment QR field to club admins. Until it is applied, saving a QR works only for the main admin.
+
 - The main admin is the account with `ignite_role = admin` (step 4 above). It sees every club and gives, pauses or removes access under Club admins in the dashboard.
 - A club admin is a login whose confirmed email is listed under Club admins. Create the login in Supabase (Authentication, Users, Add user, Auto Confirm User). Public sign-up stays disabled. Access changes apply to the next request, with no new sign-in.
-- Club admins read only their own club's registrations. They confirm payments, check students in, enter results, create certificates, open or close registration for their events, change their posters, edit their event details and post announcements for their events.
-- Only the main admin closes registration for the whole festival, hides events, and sets names, fees, payment QR, team size, clubs and settings.
+- Club admins read only their own club's registrations. They confirm payments, check students in, enter results, create certificates, open or close registration for their events, change their posters and payment QR, edit their event details and post announcements for their events.
+- Only the main admin closes registration for the whole festival, hides events, and sets names, fees, team size, clubs and settings.
 
 These limits are enforced in the database, not only in the dashboard. `test-clubs.mjs` checks them; run it the same way as test-guest.mjs. Every change is listed under Activity.

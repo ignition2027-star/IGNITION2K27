@@ -21,7 +21,7 @@ Use Node 22 LTS or newer.
 
 The same email or mobile number can register only once for an event. Submitting again after a lost connection never creates a second registration.
 
-A paid event stays closed to students until an administrator uploads its payment QR in `/admin/events`. The dashboard lists how many are missing.
+A paid event stays closed to students until the main admin or its club admin uploads its payment QR in `/admin/events`. The dashboard lists how many are missing.
 
 ## Code map
 

@@ -537,11 +537,9 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                     {qrMissing.length === 1 ? "event needs" : "events need"} a
                     payment QR.
                   </strong>{" "}
-                  {admin
-                    ? "Students cannot register until you add one."
-                    : "Send the QR image to the main admin to open registration."}
+                  Students cannot register until you add one.
                 </p>
-                {admin && <A to="admin/events">Add payment QR</A>}
+                <A to="admin/events">Add payment QR</A>
               </div>
             )}
             <div className="metrics">
@@ -604,9 +602,9 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
               </button>
             ) : (
               <p>
-                Open or close registration, change the poster and edit your
-                event details here. The main admin sets the name, fee, team size
-                and payment QR.
+                Open or close registration, change the poster or payment QR and
+                edit your event details here. The main admin sets the name, fee
+                and team size.
               </p>
             )}
             {edit && (
@@ -682,7 +680,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                   }
                   fields={
                     collection === "events" && !admin
-                      ? "description,rules,limit,deadline,day,time,venue,mode,prize,coordinators"
+                      ? "description,rules,paymentQr,limit,deadline,day,time,venue,mode,prize,coordinators"
                       : collection === "events"
                         ? "name,category,image,description,rules,fee,feeLabel,paymentQr,min,size,limit,deadline,day,time,venue,mode,prize,coordinators,hidden,closed"
                         : collection === "categories"

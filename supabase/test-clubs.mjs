@@ -114,7 +114,7 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   const after = await call("ignite_save_item", "events", { id: "unscripted", venue: "Hall 2", limit: 250 }); // prettier-ignore
   assert.deepEqual(find(after, "unscripted"), { ...find(before, "unscripted"), venue: "Hall 2", limit: 250 }); // prettier-ignore
   assert.deepEqual(after.events.map((e) => e.id), before.events.map((e) => e.id)); // prettier-ignore
-  for (const patch of [{ fee: 1 }, { feeLabel: "x" }, { paymentQr: "x" }, { hidden: true }, { closed: false, fee: 0 }, { category: ROBO }, { size: 3 }, { name: "x" }]) // prettier-ignore
+  for (const patch of [{ fee: 1 }, { feeLabel: "x" }, { hidden: true }, { closed: false, fee: 0 }, { category: ROBO }, { size: 3 }, { name: "x" }]) // prettier-ignore
     await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", ...patch }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", venue: "x" }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", closed: false }), deny); // prettier-ignore
@@ -155,6 +155,20 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   for (const image of ["x", "", null, link("robo-race", 1920), link("bizquest", 768), link("bizquest", 1920, "https://evil.example"), "https://evil.example/?" + link("bizquest", 1920)]) // prettier-ignore
     await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", image }), /poster|event details/); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", image: link("robo-race", 1920) }), deny); // prettier-ignore
+
+  // Payment QR: an uploaded image, for the club's own events only.
+  const qr = "data:image/png;base64,iVBORw0KGgo=";
+  const priced = await call("ignite_save_item", "events", { id: "bizquest", paymentQr: qr }); // prettier-ignore
+  assert.deepEqual(find(priced, "bizquest"), { ...find(shown, "bizquest"), paymentQr: qr }); // prettier-ignore
+  assert.match((await call("ignite_dashboard")).activity[0].detail, /paymentQr/); // prettier-ignore
+  const largest = "data:image/jpeg;base64," + "A".repeat(200000);
+  await call("ignite_save_item", "events", { id: "bizquest", paymentQr: largest }); // prettier-ignore
+  for (const paymentQr of ["x", null, 1, "https://evil.example/qr.png", "data:image/svg+xml;base64,AAAA", qr + '"><script>', largest + "A".repeat(200)]) // prettier-ignore
+    await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", paymentQr }), /payment QR/); // prettier-ignore
+  await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", paymentQr: qr }), deny); // prettier-ignore
+  await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", paymentQr: qr, fee: 1 }), deny); // prettier-ignore
+  const removed = await call("ignite_save_item", "events", { id: "bizquest", paymentQr: "" }); // prettier-ignore
+  assert.equal(find(removed, "bizquest").paymentQr, "");
 
   // Announcements: only for the club's own events.
   const note = { id: "n1", name: "Seats", description: "Come early", event: "unscripted" }; // prettier-ignore
