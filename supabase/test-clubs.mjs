@@ -114,7 +114,7 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   const after = await call("ignite_save_item", "events", { id: "unscripted", venue: "Hall 2", limit: 250 }); // prettier-ignore
   assert.deepEqual(find(after, "unscripted"), { ...find(before, "unscripted"), venue: "Hall 2", limit: 250 }); // prettier-ignore
   assert.deepEqual(after.events.map((e) => e.id), before.events.map((e) => e.id)); // prettier-ignore
-  for (const patch of [{ fee: 1 }, { feeLabel: "x" }, { hidden: true }, { closed: false, fee: 0 }, { category: ROBO }, { size: 3 }, { name: "x" }]) // prettier-ignore
+  for (const patch of [{ hidden: true }, { closed: false, hidden: false }, { category: ROBO }, { extra: 1 }]) // prettier-ignore
     await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", ...patch }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", venue: "x" }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", closed: false }), deny); // prettier-ignore
@@ -166,9 +166,22 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   for (const paymentQr of ["x", null, 1, "https://evil.example/qr.png", "data:image/svg+xml;base64,AAAA", qr + '"><script>', largest + "A".repeat(200)]) // prettier-ignore
     await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", paymentQr }), /payment QR/); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", paymentQr: qr }), deny); // prettier-ignore
-  await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", paymentQr: qr, fee: 1 }), deny); // prettier-ignore
+  await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", paymentQr: qr, hidden: true }), deny); // prettier-ignore
   const removed = await call("ignite_save_item", "events", { id: "bizquest", paymentQr: "" }); // prettier-ignore
   assert.equal(find(removed, "bizquest").paymentQr, "");
+
+  // Name, fee and team size: the club's own events, whole numbers, a minimum that fits.
+  const terms = { name: "BIZQUEST 2", fee: 45, feeLabel: "₹45 per team", min: 2, size: 3 }; // prettier-ignore
+  const renamed = await call("ignite_save_item", "events", { id: "bizquest", ...terms }); // prettier-ignore
+  assert.deepEqual(find(renamed, "bizquest"), { ...find(removed, "bizquest"), ...terms }); // prettier-ignore
+  assert.match((await call("ignite_dashboard")).activity[0].detail, /fee, feeLabel, min, name, size/); // prettier-ignore
+  // A registration made earlier keeps its amount.
+  assert.deepEqual((await rows("select data->>'amount' a from ignite_entries where data->>'event'='bizquest'")).map((x) => x.a), ["100", "100"]); // prettier-ignore
+  for (const patch of [{ fee: -1 }, { fee: "45" }, { fee: 4.5 }, { fee: null }, { fee: 100000 }, { size: "3" }, { min: null }, { min: 0 }, { min: 4 }, { size: 1 }, { name: " " }, { name: "x".repeat(151) }, { name: 1 }, { feeLabel: "" }]) // prettier-ignore
+    await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", ...patch }), /^error: (Check the|Minimum team size)/, JSON.stringify(patch)); // prettier-ignore
+  await call("ignite_save_item", "events", { id: "bizquest", size: 0 }); // prettier-ignore
+  for (const patch of [{ name: "x" }, { fee: 0 }, { size: 3 }])
+    await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", ...patch }), deny); // prettier-ignore
 
   // Announcements: only for the club's own events.
   const note = { id: "n1", name: "Seats", description: "Come early", event: "unscripted" }; // prettier-ignore

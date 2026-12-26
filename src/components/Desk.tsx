@@ -602,9 +602,9 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
               </button>
             ) : (
               <p>
-                Open or close registration, change the poster or payment QR and
-                edit your event details here. The main admin sets the name, fee
-                and team size.
+                Open or close registration, and edit the details, fee, team
+                size, poster and payment QR of your events here. The main admin
+                adds, hides and deletes events.
               </p>
             )}
             {edit && (
@@ -663,8 +663,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 <Form
                   key={edit}
                   defaults={
-                    // Only the main admin may send "min", so club forms must not hold it.
-                    (current && admin && collection === "events"
+                    (current && collection === "events"
                       ? { ...current, min: minTeam(current as Contest) }
                       : current) ||
                     (collection === "events"
@@ -680,7 +679,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                   }
                   fields={
                     collection === "events" && !admin
-                      ? "description,rules,paymentQr,limit,deadline,day,time,venue,mode,prize,coordinators"
+                      ? "name,description,rules,fee,feeLabel,paymentQr,min,size,limit,deadline,day,time,venue,mode,prize,coordinators"
                       : collection === "events"
                         ? "name,category,image,description,rules,fee,feeLabel,paymentQr,min,size,limit,deadline,day,time,venue,mode,prize,coordinators,hidden,closed"
                         : collection === "categories"
@@ -711,19 +710,16 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                       )
                     )
                       return;
-                    if (admin && collection === "events")
+                    if (collection === "events")
                       v.feeLabel = feeLabel(
                         +v.fee,
                         v.feeLabel,
                         current as Contest | undefined,
                       );
-                    const size = admin
-                      ? +v.size
-                      : (current as Contest | undefined)?.size || 0;
+                    const size = +v.size;
                     if (+v.limit && size > +v.limit)
                       return N("Team size exceeds capacity");
                     if (
-                      admin &&
                       collection === "events" &&
                       (+v.min < 1 || (size && +v.min > size))
                     )
@@ -750,9 +746,13 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                           }
                         : {}),
                       ...uploaded,
-                      ...(collection === "events" ? { limit: +v.limit } : {}),
-                      ...(admin && collection === "events"
-                        ? { min: +v.min, size: +v.size, fee: +v.fee }
+                      ...(collection === "events"
+                        ? {
+                            limit: +v.limit,
+                            min: +v.min,
+                            size: +v.size,
+                            fee: +v.fee,
+                          }
                         : {}),
                     };
                     if (!current || collection === "staff") return put(item);
