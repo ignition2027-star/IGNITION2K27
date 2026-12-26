@@ -35,9 +35,11 @@ Then run 20261226000800_club_open_close.sql once. It lets club admins open and c
 
 Then run 20261226000900_team_minimum.sql once, **before** deploying the version of the site that offers a minimum team size. It lets an event accept one person or require a full team. Events without a minimum keep the earlier rule.
 
+Then run 20261226001000_club_posters.sql once, **before** deploying the version of the site that uploads posters. It creates the public `ignite-posters` bucket and lets club admins change the posters of their own events. Uploads from the dashboard fail until it is applied, for the main admin too.
+
 - The main admin is the account with `ignite_role = admin` (step 4 above). It sees every club and gives, pauses or removes access under Club admins in the dashboard.
 - A club admin is a login whose confirmed email is listed under Club admins. Create the login in Supabase (Authentication, Users, Add user, Auto Confirm User). Public sign-up stays disabled. Access changes apply to the next request, with no new sign-in.
-- Club admins read only their own club's registrations. They confirm payments, check students in, enter results, create certificates, open or close registration for their events, edit their event details and post announcements for their events.
-- Only the main admin closes registration for the whole festival, hides events, and sets names, posters, fees, payment QR, team size, clubs and settings.
+- Club admins read only their own club's registrations. They confirm payments, check students in, enter results, create certificates, open or close registration for their events, change their posters, edit their event details and post announcements for their events.
+- Only the main admin closes registration for the whole festival, hides events, and sets names, fees, payment QR, team size, clubs and settings.
 
 These limits are enforced in the database, not only in the dashboard. `test-clubs.mjs` checks them; run it the same way as test-guest.mjs. Every change is listed under Activity.

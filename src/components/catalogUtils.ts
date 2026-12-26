@@ -40,7 +40,7 @@ export function eventCover(event: Contest, width: 768 | 1920) {
   }
   return width === 768 &&
     event.thumbnail &&
-    event.image.replace(/-1920\.webp$/, "-768.webp") === event.thumbnail
+    event.image.replace(/-1920\.(webp|jpg)$/, "-768.$1") === event.thumbnail
     ? event.thumbnail
     : event.image;
 }

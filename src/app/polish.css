@@ -1165,6 +1165,22 @@
   border-radius: 8px;
   object-fit: cover;
 }
+.poster-preview {
+  margin: 14px 0;
+}
+.festival .poster-preview img {
+  display: block;
+  width: min(100%, 340px);
+  max-height: 340px;
+  margin: 0;
+  border-radius: 8px;
+  object-fit: contain;
+  object-position: left;
+}
+.poster-preview figcaption {
+  margin-top: 6px;
+  font-size: 14px;
+}
 .record-text {
   flex: 1;
 }

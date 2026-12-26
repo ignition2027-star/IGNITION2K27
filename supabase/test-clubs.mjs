@@ -22,6 +22,10 @@ const call = async (f, ...v) =>
 const deny = /Only the main admin/;
 try {
   await run(`create role anon;create role authenticated;create schema auth;grant usage on schema auth to anon,authenticated;
+create schema storage;grant usage on schema storage to anon,authenticated;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(bucket_id text,name text);alter table storage.objects enable row level security;
+grant all on storage.objects to anon,authenticated;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,last_sign_in_at timestamptz);
 create function auth.jwt() returns jsonb language sql as $$ select nullif(current_setting('request.claims',true),'')::jsonb $$;
 create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'sub')::uuid$$;
@@ -110,7 +114,7 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   const after = await call("ignite_save_item", "events", { id: "unscripted", venue: "Hall 2", limit: 250 }); // prettier-ignore
   assert.deepEqual(find(after, "unscripted"), { ...find(before, "unscripted"), venue: "Hall 2", limit: 250 }); // prettier-ignore
   assert.deepEqual(after.events.map((e) => e.id), before.events.map((e) => e.id)); // prettier-ignore
-  for (const patch of [{ fee: 1 }, { feeLabel: "x" }, { paymentQr: "x" }, { hidden: true }, { closed: false, fee: 0 }, { category: ROBO }, { size: 3 }, { name: "x" }, { image: "x" }]) // prettier-ignore
+  for (const patch of [{ fee: 1 }, { feeLabel: "x" }, { paymentQr: "x" }, { hidden: true }, { closed: false, fee: 0 }, { category: ROBO }, { size: 3 }, { name: "x" }]) // prettier-ignore
     await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", ...patch }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", venue: "x" }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", closed: false }), deny); // prettier-ignore
@@ -129,6 +133,28 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   await assert.rejects(call("ignite_save_item", "events", { id: "the-barter-race", limit: 1 }), /capacity/); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "categories", { id: IIC, name: "x" }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "settings", { closed: true }), deny); // prettier-ignore
+
+  // Posters: only files uploaded to the club's own event folder.
+  const file = "11111111-1111-4111-8111-111111111111";
+  const link = (event, width, host = "https://abc.supabase.co") =>
+    `${host}/storage/v1/object/public/ignite-posters/${event}/${file}-${width}.jpg`;
+  const upload = (name, bucket = "ignite-posters") =>
+    rows("insert into storage.objects values($1,$2)", [bucket, name]);
+  await upload(`bizquest/${file}-1920.jpg`);
+  for (const [name, bucket] of [
+    [`robo-race/${file}-1920.jpg`],
+    [`bizquest/${file}-1920.svg`],
+    [`bizquest/x/${file}-1920.jpg`],
+    [`bizquest/${file}-1920.jpg`, "ignite-event-thumbnails"],
+  ])
+    // prettier-ignore
+    await assert.rejects(upload(name, bucket), /row-level security/, name);
+  const art = { image: link("bizquest", 1920), thumbnail: link("bizquest", 768) }; // prettier-ignore
+  const shown = await call("ignite_save_item", "events", { id: "bizquest", ...art }); // prettier-ignore
+  assert.deepEqual(find(shown, "bizquest"), { ...find(before, "bizquest"), ...art }); // prettier-ignore
+  for (const image of ["x", "", null, link("robo-race", 1920), link("bizquest", 768), link("bizquest", 1920, "https://evil.example"), "https://evil.example/?" + link("bizquest", 1920)]) // prettier-ignore
+    await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", image }), /poster|event details/); // prettier-ignore
+  await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", image: link("robo-race", 1920) }), deny); // prettier-ignore
 
   // Announcements: only for the club's own events.
   const note = { id: "n1", name: "Seats", description: "Come early", event: "unscripted" }; // prettier-ignore
@@ -152,6 +178,7 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   ]) {
     // prettier-ignore
     await as(email, n);
+    await assert.rejects(upload(`unscripted/${file}-768.jpg`), /row-level security/); // prettier-ignore
     assert.equal((await call("ignite_dashboard")).role, null);
     assert.equal((await rows("select * from ignite_entries")).length, 0);
     await assert.rejects(call("ignite_save_item", "events", { id: "unscripted", venue: "x" }), /No dashboard access/); // prettier-ignore
@@ -159,6 +186,7 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
 
   // Main admin edits keep club edits. Pausing or removing access works at once.
   await main();
+  await upload(`robo-race/${file}-768.jpg`);
   const both = await call("ignite_save_item", "events", { id: "unscripted", closed: true }); // prettier-ignore
   assert.deepEqual([find(both, "unscripted").venue, find(both, "unscripted").closed], ["Hall 2", true]); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "unscripted" }, true), /In use/); // prettier-ignore

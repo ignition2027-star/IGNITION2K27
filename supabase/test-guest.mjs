@@ -7,6 +7,10 @@ const run = (s) => pg.exec(s);
 const rows = async (s) => (await pg.query(s)).rows;
 try {
   await run(`create role anon;create role authenticated;create schema auth;grant usage on schema auth to anon,authenticated;
+create schema storage;grant usage on schema storage to anon,authenticated;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(bucket_id text,name text);alter table storage.objects enable row level security;
+grant all on storage.objects to anon,authenticated;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,last_sign_in_at timestamptz);
 create function auth.jwt() returns jsonb language sql as $$ select current_setting('request.claims',true)::jsonb $$;
 create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'sub')::uuid$$;`);

@@ -43,6 +43,7 @@ import {
 import { Activity, ClubAdmins, ClubTotals } from "./ClubAdmins";
 import { clubName, eventCover, retryCover } from "./catalogUtils";
 import { Form, A, Filter, Empty, Pass } from "./ui";
+import { preparePoster, uploadPoster, type Poster } from "./posterUpload";
 import { isValid, passLink } from "./passes";
 import { download, options } from "./formUtils";
 import { closedReason, minTeam, registrationLabel } from "./availability";
@@ -260,6 +261,12 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
     [club, U] = useState(""),
     [checked, H] = useState("");
   const video = useRef<HTMLVideoElement>(null);
+  // The chosen poster, still being prepared until this settles.
+  const poster = useRef<Promise<Poster>>(null);
+  const clearPoster = () => {
+    I("");
+    poster.current = null;
+  };
   const code = scan.trim().toLowerCase();
   const found = m.entries.find((r) =>
     [r.id.toLowerCase(), r.id.slice(4).toLowerCase()].includes(code),
@@ -374,7 +381,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
         : await saveItem(collection, item, removing);
     if (!done) return;
     E("");
-    I("");
+    clearPoster();
     N(removing ? "Deleted" : "Saved");
   }
   async function toggle(e: Contest) {
@@ -589,7 +596,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 className="desk-create"
                 onClick={() => {
                   E("new");
-                  I("");
+                  clearPoster();
                   N("");
                 }}
               >
@@ -597,36 +604,69 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
               </button>
             ) : (
               <p>
-                Open or close registration and edit your event details here. The
-                main admin sets the name, poster, fee, team size and payment QR.
+                Open or close registration, change the poster and edit your
+                event details here. The main admin sets the name, fee, team size
+                and payment QR.
               </p>
             )}
             {edit && (
               <>
-                {admin &&
-                  (collection === "events" || collection === "categories") && (
-                    <label>
-                      Upload cover image (PNG or JPEG, under 800 KB)
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg"
-                        onChange={(ev) => {
-                          const file = ev.target.files?.[0];
-                          if (!file) return;
-                          if (file.size > 800000)
-                            return N("Choose an image under 800 KB");
-                          const reader = new FileReader();
-                          reader.onload = () => I(String(reader.result));
-                          reader.readAsDataURL(file);
-                        }}
+                {(collection === "events" || collection === "categories") && (
+                  <label>
+                    {collection === "events" ? "Change poster" : "Change cover"}{" "}
+                    (PNG, JPEG or WebP, up to 15 MB. Landscape 16:9 fits best)
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={async (ev) => {
+                        const file = ev.target.files?.[0];
+                        N("");
+                        clearPoster();
+                        if (!file) return;
+                        const chosen = preparePoster(file);
+                        poster.current = chosen;
+                        try {
+                          const ready = await chosen;
+                          // Another file or event may have been opened since.
+                          if (poster.current === chosen)
+                            I(URL.createObjectURL(ready[768]));
+                        } catch (e) {
+                          if (poster.current !== chosen) return;
+                          clearPoster();
+                          ev.target.value = "";
+                          N((e as Error).message);
+                        }
+                      }}
+                    />
+                  </label>
+                )}
+                {image ? (
+                  <figure className="poster-preview">
+                    <img src={image} alt="New poster" />
+                    <figcaption>
+                      New poster. Press Save to publish it.
+                    </figcaption>
+                  </figure>
+                ) : (
+                  current &&
+                  collection === "events" && (
+                    <figure className="poster-preview">
+                      <img
+                        src={eventCover(current as Contest, 768)}
+                        onError={(ev) =>
+                          retryCover(ev.currentTarget, current as Contest, 768)
+                        }
+                        alt="Current poster"
                       />
-                    </label>
-                  )}
-                {image && <img width="150" src={image} alt="Preview" />}
+                      <figcaption>Current poster</figcaption>
+                    </figure>
+                  )
+                )}
                 <Form
                   key={edit}
                   defaults={
-                    (current && collection === "events"
+                    // Only the main admin may send "min", so club forms must not hold it.
+                    (current && admin && collection === "events"
                       ? { ...current, min: minTeam(current as Contest) }
                       : current) ||
                     (collection === "events"
@@ -662,7 +702,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                   submit={
                     collection === "notices" ? "Preview announcement" : "Save"
                   }
-                  save={(v) => {
+                  save={async (v) => {
                     if (
                       collection === "notices" &&
                       !confirm(
@@ -692,16 +732,26 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                       return N(
                         "Minimum team size must be from 1 to the maximum team size",
                       );
+                    const id = current?.id || crypto.randomUUID();
+                    let uploaded: { image?: string; thumbnail?: string } = {};
+                    if (poster.current)
+                      try {
+                        N("Uploading poster…");
+                        uploaded = await uploadPoster(id, await poster.current);
+                        N("");
+                      } catch (e) {
+                        return N((e as Error).message);
+                      }
                     const item = {
                       ...v,
-                      id: current?.id || crypto.randomUUID(),
+                      id,
                       ...(admin &&
                       (collection === "events" || collection === "categories")
                         ? {
-                            image:
-                              image || v.image || "/generated/machining.webp",
+                            image: v.image || "/generated/machining.webp",
                           }
                         : {}),
+                      ...uploaded,
                       ...(collection === "events" ? { limit: +v.limit } : {}),
                       ...(admin && collection === "events"
                         ? { min: +v.min, size: +v.size, fee: +v.fee }
@@ -798,7 +848,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                   <button
                     onClick={() => {
                       E(x.id);
-                      I("");
+                      clearPoster();
                       N("");
                       window.scrollTo(0, 0);
                     }}
