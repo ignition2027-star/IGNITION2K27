@@ -104,15 +104,24 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   const undone = await call("ignite_update_entry", "IGN-unscripted1", { attendance: null }); // prettier-ignore
   assert(!("attendance" in undone) && !("certificate" in undone));
 
-  // Events: own details only. Money, visibility and opening stay with the main admin.
+  // Events: own details and opening only. Money and visibility stay with the main admin.
   const find = (c, id) => c.events.find((e) => e.id === id);
   const before = (await rows("select data from ignite_catalog"))[0].data;
   const after = await call("ignite_save_item", "events", { id: "unscripted", venue: "Hall 2", limit: 250 }); // prettier-ignore
   assert.deepEqual(find(after, "unscripted"), { ...find(before, "unscripted"), venue: "Hall 2", limit: 250 }); // prettier-ignore
   assert.deepEqual(after.events.map((e) => e.id), before.events.map((e) => e.id)); // prettier-ignore
-  for (const patch of [{ fee: 1 }, { feeLabel: "x" }, { paymentQr: "x" }, { closed: false }, { hidden: true }, { category: ROBO }, { size: 3 }, { name: "x" }, { image: "x" }]) // prettier-ignore
+  for (const patch of [{ fee: 1 }, { feeLabel: "x" }, { paymentQr: "x" }, { hidden: true }, { closed: false, fee: 0 }, { category: ROBO }, { size: 3 }, { name: "x" }, { image: "x" }]) // prettier-ignore
     await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", ...patch }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", venue: "x" }), deny); // prettier-ignore
+  await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", closed: false }), deny); // prettier-ignore
+  for (const closed of [true, false]) {
+    const next = await call("ignite_save_item", "events", { id: "unscripted", closed }); // prettier-ignore
+    assert.deepEqual(find(next, "unscripted"), { ...find(after, "unscripted"), closed }); // prettier-ignore
+    const [{ action, detail }] = (await call("ignite_dashboard")).activity;
+    assert.deepEqual([action, detail], [closed ? "Event closed" : "Event opened", find(after, "unscripted").name]); // prettier-ignore
+  }
+  for (const closed of ["soon", "true", 1, null])
+    await assert.rejects(call("ignite_save_item", "events", { id: "unscripted", closed }), /Check the event/); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "new-one", venue: "x" }), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "bizquest" }, true), deny); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "bizquest", deadline: "soon" }), /deadline/); // prettier-ignore

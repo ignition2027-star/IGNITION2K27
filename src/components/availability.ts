@@ -9,19 +9,31 @@ export function available(e: Contest, m: Model) {
   return registrationLabel(e, m) === "Open";
 }
 function isOpen(e: Contest, m: Model) {
-  return (
-    !m.settings.closed &&
-    !e.closed &&
-    !e.hidden &&
-    !m.categories.find((c) => c.id === e.category)?.hidden &&
-    (!e.deadline ||
+  return !e.closed && !closedReason(e, m);
+}
+/** Why students cannot register even though the event itself is set to open. */
+export function closedReason(e: Contest, m: Model) {
+  if (e.closed) return "";
+  if (m.settings.closed)
+    return "Registration is closed for the whole festival.";
+  if (e.hidden) return "Closed while the event is hidden.";
+  if (m.categories.find((c) => c.id === e.category)?.hidden)
+    return "Closed while the club is hidden.";
+  if (
+    e.deadline &&
+    // Written this way so an unreadable date also counts as closed.
+    !(
       Date.parse(
         /(Z|[+-]\d\d:\d\d)$/.test(e.deadline)
           ? e.deadline
           : e.deadline + "+05:30",
-      ) > Date.now()) &&
-    remaining(e, m) >= (e.size !== 1 ? 2 : 1)
-  );
+      ) > Date.now()
+    )
+  )
+    return "The deadline has passed. Change it in Edit.";
+  if (remaining(e, m) < (e.size !== 1 ? 2 : 1))
+    return "All seats are taken. Raise the capacity in Edit.";
+  return "";
 }
 export function remaining(e: Contest, m: Model) {
   return !e.limit ? Infinity : e.limit - (m.occupied[e.id] ?? 0);

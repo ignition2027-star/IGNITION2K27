@@ -1614,6 +1614,10 @@
   }
   .desk .record-row .record-actions {
     flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .desk .record-row .record-actions .record-toggle {
+    flex: 1 0 100%;
   }
   .interior .desk .work > article {
     padding: 14px;

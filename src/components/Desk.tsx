@@ -13,6 +13,8 @@ import {
   IndianRupee,
   KeyRound,
   Layers,
+  Lock,
+  LockOpen,
   LogOut,
   Megaphone,
   Pencil,
@@ -43,7 +45,7 @@ import { clubName, eventCover, retryCover } from "./catalogUtils";
 import { Form, A, Filter, Empty, Pass } from "./ui";
 import { isValid, passLink } from "./passes";
 import { download, options } from "./formUtils";
-import { registrationLabel } from "./availability";
+import { closedReason, registrationLabel } from "./availability";
 import type { Contest, Entry, Staff } from "../data/demo";
 // Each group is a heading in the menu, then the sections under it.
 const sections = {
@@ -375,6 +377,21 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
     I("");
     N(removing ? "Deleted" : "Saved");
   }
+  async function toggle(e: Contest) {
+    N("");
+    if (await saveItem("events", { id: e.id, closed: !e.closed })) {
+      const state = registrationLabel({ ...e, closed: !e.closed }, m);
+      N(
+        !e.closed
+          ? e.name + ": registration closed"
+          : state === "Open"
+            ? e.name + ": registration open"
+            : e.name + " is set to open, but students cannot register yet",
+      );
+    }
+    // Another admin may have changed it first, so show the current state.
+    else void refreshDesk();
+  }
   const exportCSV = () =>
     download(
       "registrations.csv",
@@ -580,8 +597,8 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
               </button>
             ) : (
               <p>
-                Edit your event details here. The main admin opens registration
-                and sets the name, poster, fee, team size and payment QR.
+                Open or close registration and edit your event details here. The
+                main admin sets the name, poster, fee, team size and payment QR.
               </p>
             )}
             {edit && (
@@ -747,8 +764,26 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                       <span className="state-chip">Hidden draft</span>
                     )}
                   </div>
+                  {collection === "events" && closedReason(x as Contest, m) && (
+                    <p>{closedReason(x as Contest, m)}</p>
+                  )}
                 </div>
                 <div className="record-actions">
+                  {collection === "events" && (
+                    <button
+                      className="record-toggle"
+                      onClick={() => void toggle(x as Contest)}
+                    >
+                      {(x as Contest).closed ? (
+                        <LockOpen size={15} aria-hidden="true" />
+                      ) : (
+                        <Lock size={15} aria-hidden="true" />
+                      )}
+                      {(x as Contest).closed
+                        ? "Open registration"
+                        : "Close registration"}
+                    </button>
+                  )}
                   <button
                     onClick={() => {
                       E(x.id);
