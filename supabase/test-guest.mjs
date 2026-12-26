@@ -214,8 +214,38 @@ set role anon;`);
   assert(
     (await rows("select data from ignite_entries")).every((x) => x.data.paid),
   );
+  // Cancelling frees the UPI reference. Active registrations still cannot share one.
+  const paidEntry = async () =>
+    (
+      await rows(
+        "select id,data from ignite_entries where data->>'utr'='100000000001' and data->>'status'<>'Cancelled'",
+      )
+    )[0];
+  const setStatus = (id, status) =>
+    pg.query("select ignite_update_entry($1,$2::jsonb)", [
+      id,
+      JSON.stringify({ status }),
+    ]);
+  const cancelled = await paidEntry();
+  await setStatus(cancelled.id, "Cancelled");
+  const again = { n: Number(cancelled.data.mobile) };
+  await run("set role anon");
+  await send(again, { event: "line-follower" });
+  await assert.rejects(
+    submit({ event: "line-follower" }),
+    /ignite_unique_payment_ref/,
+  );
+  await run("set role authenticated");
+  await assert.rejects(
+    setStatus(cancelled.id, "Confirmed"),
+    /ignite_unique_payment_ref/,
+  );
+  const renewed = await paidEntry();
+  assert.notEqual(renewed.id, cancelled.id);
+  assert.equal(renewed.data.status, "Pending");
+  assert.equal(renewed.data.paid, false);
   console.log(
-    "PASS: migration, catalog, guest checkout, digital pass, retry, duplicates, privacy, admin access",
+    "PASS: migration, catalog, guest checkout, digital pass, retry, duplicates, reused UTR, privacy, admin access",
   );
 } catch (e) {
   console.error(e.message, e.position);

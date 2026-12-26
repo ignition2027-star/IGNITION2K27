@@ -37,6 +37,8 @@ Then run 20261226000900_team_minimum.sql once, **before** deploying the version 
 
 Then run 20261226001000_club_posters.sql once, **before** deploying the version of the site that uploads posters. It creates the public `ignite-posters` bucket and lets club admins change the posters of their own events. Uploads from the dashboard fail until it is applied, for the main admin too.
 
+Then run 20261226001100_reuse_cancelled_utr.sql once. It lets a student register again with the same UTR after their earlier registration is cancelled. The site works with or without it.
+
 - The main admin is the account with `ignite_role = admin` (step 4 above). It sees every club and gives, pauses or removes access under Club admins in the dashboard.
 - A club admin is a login whose confirmed email is listed under Club admins. Create the login in Supabase (Authentication, Users, Add user, Auto Confirm User). Public sign-up stays disabled. Access changes apply to the next request, with no new sign-in.
 - Club admins read only their own club's registrations. They confirm payments, check students in, enter results, create certificates, open or close registration for their events, change their posters, edit their event details and post announcements for their events.

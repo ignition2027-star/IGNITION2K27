@@ -1095,6 +1095,10 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                     <p className="entry-check">
                       Check ₹{r.amount} for UTR {r.utr} in the receiving account
                       before confirming.
+                      {all.some(
+                        (x) => x.utr === r.utr && x.status === "Cancelled",
+                      ) &&
+                        " This UTR is also on a cancelled registration. Check that it was not refunded."}
                     </p>
                   )}
                   <details>
