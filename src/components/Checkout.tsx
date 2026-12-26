@@ -6,7 +6,7 @@ import { db, useFest } from "../stores/festival";
 import { ParticipantForm } from "./ParticipantForm";
 import { validCollegeEmail } from "./college";
 import { A, Form } from "./ui";
-import { available, remaining } from "./availability";
+import { available, minTeam, remaining } from "./availability";
 import { eventCover, retryCover } from "./catalogUtils";
 import { fetchPass, newReceipt, rememberPass } from "./passes";
 
@@ -23,14 +23,18 @@ type Draft = {
 };
 const draftKey = "ignite-draft";
 // Paying in a UPI app can make the phone reload this tab, so the form is kept.
-function readDraft(event: string, p: Record<string, string>): Draft {
+function readDraft(
+  event: string,
+  p: Record<string, string>,
+  min: number,
+): Draft {
   const fresh = {
     event,
     receipt: newReceipt(),
     step: 1,
     p,
     team: "",
-    members: [{ name: "", email: "" }],
+    members: Array.from({ length: min - 1 }, () => ({ name: "", email: "" })),
     utr: "",
     audience: "Internal",
   };
@@ -84,7 +88,9 @@ export function Checkout() {
 function Registration({ id }: { id: string }) {
   const { m, update } = useFest(),
     router = useRouter(),
-    [draft, setDraft] = useState(() => readDraft(id, m.profile)),
+    event = m.events.find((e) => e.id === id)!,
+    min = minTeam(event),
+    [draft, setDraft] = useState(() => readDraft(id, m.profile, min)),
     [preview, setPreview] = useState(false),
     [setup, setSetup] = useState(false),
     [note, N] = useState("");
@@ -93,7 +99,6 @@ function Registration({ id }: { id: string }) {
     N("");
     setDraft((d) => ({ ...d, ...patch }));
   };
-  const event = m.events.find((e) => e.id === id)!;
   const solo = event.size === 1;
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -186,7 +191,7 @@ function Registration({ id }: { id: string }) {
         selections: [
           {
             event: id,
-            team: solo ? "" : team.trim(),
+            team: solo || !members.length ? "" : team.trim(),
             members: solo
               ? []
               : members.map((x) => x.name.trim() + " " + x.email.trim()),
@@ -252,7 +257,12 @@ function Registration({ id }: { id: string }) {
               className="panel team-form"
               onSubmit={(ev) => {
                 ev.preventDefault();
-                if (!team.trim() || members.some((x) => !x.name.trim()))
+                if (members.length + 1 < min)
+                  return N("This event needs at least " + min + " people.");
+                if (
+                  members.length &&
+                  (!team.trim() || members.some((x) => !x.name.trim()))
+                )
                   return N("Fill in the team name and every member's name.");
                 const emails = [p.email, ...members.map((x) => x.email)].map(
                   (x) => x.trim().toLowerCase(),
@@ -262,16 +272,22 @@ function Registration({ id }: { id: string }) {
                 put({ step: 3 });
               }}
             >
-              <label>
-                Team name
-                <input
-                  required
-                  maxLength={150}
-                  autoComplete="off"
-                  value={team}
-                  onChange={(ev) => put({ team: ev.target.value })}
-                />
-              </label>
+              {members.length > 0 ? (
+                <label>
+                  Team name
+                  <input
+                    required
+                    maxLength={150}
+                    autoComplete="off"
+                    value={team}
+                    onChange={(ev) => put({ team: ev.target.value })}
+                  />
+                </label>
+              ) : (
+                <p>
+                  You can take part alone. To enter as a team, add your members.
+                </p>
+              )}
               <p>
                 Member 1 (leader) · {p.name} · {p.email}
               </p>
@@ -309,7 +325,7 @@ function Registration({ id }: { id: string }) {
                   ))}
                 </fieldset>
               ))}
-              {limit > 2 && (
+              {(limit > min || members.length + 1 < min) && (
                 <div className="team-size">
                   <button
                     type="button"
@@ -322,7 +338,7 @@ function Registration({ id }: { id: string }) {
                   </button>
                   <button
                     type="button"
-                    disabled={members.length <= 1}
+                    disabled={members.length + 1 <= min}
                     onClick={() => put({ members: members.slice(0, -1) })}
                   >
                     Remove member
@@ -350,7 +366,7 @@ function Registration({ id }: { id: string }) {
                     ["College", p.college],
                     ["Branch", p.branch],
                     ["Year", p.year],
-                    ...(solo
+                    ...(solo || !members.length
                       ? []
                       : [
                           ["Team", team],

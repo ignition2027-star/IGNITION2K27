@@ -61,7 +61,8 @@
       "limit": 0,
       "deadline": "2027-01-07T10:00",
       "rules": "Traditional Telugu attire is mandatory.\nStrictly follow round time limits.\nJudged on confidence, culture, and presentation.",
-      "coordinators": "D.CHAITANYA · 7093836383"
+      "coordinators": "D.CHAITANYA · 7093836383",
+      "min": 1
     },
     {
       "id": "find-the-culprit",
@@ -80,7 +81,8 @@
       "limit": 0,
       "deadline": "2027-01-05T09:00",
       "rules": "Teams of 2 to 4 members only.\nTampering with clues leads to disqualification.\nFirst team to finish wins.",
-      "coordinators": "BALAJI GELLA · 8309955996"
+      "coordinators": "BALAJI GELLA · 8309955996",
+      "min": 2
     },
     {
       "id": "mock-parliament",
@@ -118,7 +120,8 @@
       "limit": 200,
       "deadline": "",
       "rules": "4-player squads; emulators/triggers are banned.\nHacks or teaming cause instant disqualification.",
-      "coordinators": "VENKATESH · 9398068562"
+      "coordinators": "VENKATESH · 9398068562",
+      "min": 4
     },
     {
       "id": "screening",
@@ -137,7 +140,7 @@
       "limit": 200,
       "deadline": "",
       "rules": "Entry allowed with valid pass only.\nKeep mobile phones on silent mode.\nScreen recording is strictly prohibited.",
-      "coordinators": "K. CHARAN RAJ"
+      "coordinators": "K. CHARAN RAJ · 9949855819"
     },
     {
       "id": "arts-and-crafts-technical-theme",
@@ -251,7 +254,8 @@
       "limit": 70,
       "deadline": "",
       "rules": "10-minute pitch plus 5-minute Q&A.\nBring a detailed presentation of the innovation.\nJudged on innovation, safety, and feasibility.",
-      "coordinators": "J.B VINAY · 7989241206"
+      "coordinators": "J.B VINAY · 7989241206",
+      "min": 1
     },
     {
       "id": "project-expo",
@@ -270,7 +274,8 @@
       "limit": 0,
       "deadline": "",
       "rules": "Maximum 4 members per team.\nWorking prototype and abstract are mandatory.\nJudged on innovation and live demo.",
-      "coordinators": "GOWTHAMI · 7075923600"
+      "coordinators": "GOWTHAMI · 7075923600",
+      "min": 2
     },
     {
       "id": "paper-presentations",
@@ -288,8 +293,9 @@
       "venue": "Mechanical Department",
       "limit": 0,
       "deadline": "",
-      "rules": "Must follow the format; maximum 2 authors.\n5-minute presentation and 2-minute Q&A.\nPlagiarism above 15% causes disqualification.",
-      "coordinators": "SAHITI · 8897449773"
+      "rules": "Must follow the format; maximum 4 authors.\n5-minute presentation and 2-minute Q&A.\nPlagiarism above 15% causes disqualification.",
+      "coordinators": "SAHITI · 8897449773\nFaculty coordinator: Dr. Lenin VR, Asst. Professor",
+      "min": 1
     },
     {
       "id": "debate",
@@ -345,7 +351,9 @@
       "venue": "",
       "limit": 0,
       "deadline": "",
-      "rules": "TBA"
+      "rules": "TBA",
+      "hidden": true,
+      "closed": true
     },
     {
       "id": "unscripted",
@@ -418,13 +426,14 @@
       "prize": "TBA",
       "description": "TECHNICAL · OFFLINE · CYBORG&EYANTRA",
       "image": "/generated/robo-rush.webp",
-      "size": 0,
+      "size": 3,
       "time": "",
       "venue": "Mechanical Department",
       "limit": 0,
       "deadline": "",
       "rules": "One robot and one operator per team.\nEach team will receive one bot\nReport 15 minutes before match time.\nHighest goals at full time wins.",
-      "coordinators": "P. VINAY · 8121766088\nVARUN · 9866078470"
+      "coordinators": "P. VINAY · 8121766088\nVARUN · 9866078470",
+      "min": 1
     },
     {
       "id": "line-follower",
@@ -443,7 +452,8 @@
       "limit": 0,
       "deadline": "",
       "rules": "2 to 3 members per team.\nFully autonomous robot; no manual control.\nFastest accurate track run wins.",
-      "coordinators": "P. VINAY · 8886546034\nAHAD KHAN · 8978805238"
+      "coordinators": "P. VINAY · 8886546034\nAHAD KHAN · 8978805238",
+      "min": 2
     },
     {
       "id": "robo-race",
@@ -451,18 +461,19 @@
       "name": "ROBO RACE",
       "day": "07–08 Jan 2027",
       "fee": 300,
-      "feeLabel": "₹300 per team",
+      "feeLabel": "₹300",
       "mode": "OFFLINE",
       "prize": "TBA",
       "description": "TECHNICAL · OFFLINE · CYBORG&EYANTRA",
       "image": "/generated/robo-rush.webp",
-      "size": 0,
+      "size": 1,
       "time": "",
       "venue": "Mechanical Department",
       "limit": 0,
       "deadline": "",
       "rules": "One robot and one operator allowed.\nHand touches incur time penalties.\nFastest track completion wins the race.",
-      "coordinators": "P. HARISH · 7093171736\nR.VARUN · 9866078470"
+      "coordinators": "P. HARISH · 7093171736\nR.VARUN · 9866078470",
+      "min": 1
     },
     {
       "id": "pick-and-place",
@@ -488,8 +499,8 @@
       "category": "club-cyborg-eyantra",
       "name": "CAD WORKSHOP",
       "day": "05 Jan 2027",
-      "fee": 0,
-      "feeLabel": "₹200 OTHER BRANCHES + COMBO ₹50",
+      "fee": 200,
+      "feeLabel": "₹200",
       "mode": "OFFLINE",
       "prize": "TBA",
       "description": "No prior CAD experience required. Covers 2D sketching, 3D modelling and industry-relevant skills.",
@@ -513,13 +524,14 @@
       "prize": "TBA",
       "description": "TECHNICAL · OFFLINE · CYBORG&EYANTRA",
       "image": "/generated/robo-rush.webp",
-      "size": 0,
+      "size": 4,
       "time": "",
       "venue": "Mechanical Department",
       "limit": 0,
       "deadline": "",
       "rules": "Report technical issues to coordinators immediately.\nMaintain strict discipline during the event.\nJudges’ and coordinators’ decisions are final.",
-      "coordinators": "P. VINAY · 8121766088\nAHAD KHAN · 8978805238"
+      "coordinators": "P. VINAY · 8121766088\nAHAD KHAN · 8978805238",
+      "min": 1
     },
     {
       "id": "technical-quiz",

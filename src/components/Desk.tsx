@@ -45,7 +45,7 @@ import { clubName, eventCover, retryCover } from "./catalogUtils";
 import { Form, A, Filter, Empty, Pass } from "./ui";
 import { isValid, passLink } from "./passes";
 import { download, options } from "./formUtils";
-import { closedReason, registrationLabel } from "./availability";
+import { closedReason, minTeam, registrationLabel } from "./availability";
 import type { Contest, Entry, Staff } from "../data/demo";
 // Each group is a heading in the menu, then the sections under it.
 const sections = {
@@ -626,9 +626,12 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 <Form
                   key={edit}
                   defaults={
-                    current ||
+                    (current && collection === "events"
+                      ? { ...current, min: minTeam(current as Contest) }
+                      : current) ||
                     (collection === "events"
                       ? {
+                          min: 1,
                           fee: 0,
                           feeLabel: "Free",
                           size: 1,
@@ -641,7 +644,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                     collection === "events" && !admin
                       ? "description,rules,limit,deadline,day,time,venue,mode,prize,coordinators"
                       : collection === "events"
-                        ? "name,category,image,description,rules,fee,feeLabel,paymentQr,size,limit,deadline,day,time,venue,mode,prize,coordinators,hidden,closed"
+                        ? "name,category,image,description,rules,fee,feeLabel,paymentQr,min,size,limit,deadline,day,time,venue,mode,prize,coordinators,hidden,closed"
                         : collection === "categories"
                           ? "name,image,description,hidden"
                           : collection === "staff"
@@ -681,6 +684,14 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                       : (current as Contest | undefined)?.size || 0;
                     if (+v.limit && size > +v.limit)
                       return N("Team size exceeds capacity");
+                    if (
+                      admin &&
+                      collection === "events" &&
+                      (+v.min < 1 || (size && +v.min > size))
+                    )
+                      return N(
+                        "Minimum team size must be from 1 to the maximum team size",
+                      );
                     const item = {
                       ...v,
                       id: current?.id || crypto.randomUUID(),
@@ -693,7 +704,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                         : {}),
                       ...(collection === "events" ? { limit: +v.limit } : {}),
                       ...(admin && collection === "events"
-                        ? { size: +v.size, fee: +v.fee }
+                        ? { min: +v.min, size: +v.size, fee: +v.fee }
                         : {}),
                     };
                     if (!current || collection === "staff") return put(item);

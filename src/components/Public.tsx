@@ -33,7 +33,7 @@ import Link from "next/link";
 import { A, Filter, Form, Empty } from "./ui";
 import { useFest, useLive } from "../stores/festival";
 import type { Contest } from "../data/demo";
-import { available, registrationLabel } from "./availability";
+import { available, registrationLabel, minTeam } from "./availability";
 import { options } from "./formUtils";
 import { Associations, ClubCards, ClubMark } from "./Associations";
 import {
@@ -416,13 +416,15 @@ export function Public({ path }: { path: string }) {
     const open = live && state === "Open";
     const club = categories.find((c) => c.id === e.category);
     const team =
-      e.size === 0
-        ? "Team"
-        : e.size === 2
-          ? "Duo"
-          : e.size > 2
-            ? "Up to " + e.size + " participants"
-            : "Individual";
+      e.size === 1
+        ? "Individual"
+        : e.size === 0
+          ? "Team"
+          : minTeam(e) < e.size
+            ? minTeam(e) + "–" + e.size + " participants"
+            : e.size === 2
+              ? "Duo"
+              : "Team of " + e.size;
     const facts = [
       { label: "Date", value: e.day, Icon: CalendarDays },
       { label: "Time", value: e.time, Icon: Clock3 },

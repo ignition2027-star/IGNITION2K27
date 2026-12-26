@@ -52,6 +52,7 @@ const labels: Record<string, string> = {
   winner: "Result",
   terms:
     "I agree to share these details with the festival organizers for registration",
+  min: "Minimum team size, counting the leader (1 if one person can enter alone)",
   size: "Maximum team size (1 for solo, 0 for flexible teams)",
   limit: "Participant capacity (0 if unspecified)",
   fee: "Fee in ₹",
@@ -176,7 +177,7 @@ export function Form({
             "alerts",
           ].includes(k),
           pass = ["password", "confirm", "current"].includes(k),
-          num = ["size", "fee", "limit"].includes(k);
+          num = ["min", "size", "fee", "limit"].includes(k);
         const props = {
           ...register(k),
           required:

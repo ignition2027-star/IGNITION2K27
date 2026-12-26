@@ -19,6 +19,8 @@ export interface Contest extends Category {
   venue: string;
   fee: number;
   size: number;
+  // Smallest team, counting the leader. Unset means 1 for solo events, else 2.
+  min?: number;
   limit: number;
   deadline: string;
   rules: string;

@@ -145,6 +145,29 @@ set role anon;`);
   assert.deepEqual((await pass(duo.rows[0].receipt))[0].members, [
     "Ravi Kumar",
   ]);
+  // "min" sets the smallest team: 1 lets one person enter alone, 4 needs a full squad.
+  await run(`reset role;
+update ignite_catalog set data=jsonb_set(data,'{events}',(
+ select jsonb_agg(e||case e->>'id' when 'mock-parliament' then '{"min":1,"size":3,"fee":0}'
+  when 'mind-clash' then '{"min":4,"size":4,"fee":0}' else '{}' end::jsonb)
+ from jsonb_array_elements(data->'events') e));
+set role anon;`);
+  const group = (event, n, team) =>
+    submit({
+      ...free,
+      event,
+      team,
+      members: Array.from(
+        { length: n - 1 },
+        (_, i) => `Member ${i} m${i}@x.org`,
+      ),
+    });
+  await group("mock-parliament", 1, "");
+  await group("mock-parliament", 3, "Trio");
+  await assert.rejects(group("mock-parliament", 2, ""), /Invalid team/);
+  await assert.rejects(group("mock-parliament", 4, "Four"), /Invalid team/);
+  await assert.rejects(group("mind-clash", 3, "Three"), /Invalid team/);
+  await group("mind-clash", 4, "Squad");
   // Older copies of the site keep working under the same rules.
   await assert.rejects(
     pg.query("select ignite_register_paid($1::jsonb,'[]'::jsonb)", ["{}"]),
@@ -169,12 +192,13 @@ set role anon;`);
   );
   assert.deepEqual(
     records.map((x) => x.data.amount),
-    [0, 0, 0, 0, 60, 100, 300],
+    [0, 0, 0, 0, 0, 0, 0, 60, 100, 300],
   );
   assert(
     records.every(
       ({ data: x }) =>
-        x.paid === ["mock-parliament", "unscripted"].includes(x.event) &&
+        x.paid ===
+          ["mock-parliament", "mind-clash", "unscripted"].includes(x.event) &&
         x.status === (x.paid ? "Confirmed" : "Pending"),
     ),
   );

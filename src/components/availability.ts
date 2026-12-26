@@ -31,10 +31,12 @@ export function closedReason(e: Contest, m: Model) {
     )
   )
     return "The deadline has passed. Change it in Edit.";
-  if (remaining(e, m) < (e.size !== 1 ? 2 : 1))
+  if (remaining(e, m) < minTeam(e))
     return "All seats are taken. Raise the capacity in Edit.";
   return "";
 }
+/** Fewest people one registration may have, counting the leader. */
+export const minTeam = (e: Contest) => e.min || (e.size === 1 ? 1 : 2);
 export function remaining(e: Contest, m: Model) {
   return !e.limit ? Infinity : e.limit - (m.occupied[e.id] ?? 0);
 }
