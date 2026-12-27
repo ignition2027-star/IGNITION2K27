@@ -163,16 +163,22 @@ export function ClubTotals() {
             return (
               <tr key={c.id}>
                 <th scope="row">{clubName(c)}</th>
-                <td>
+                <td data-label="Admin">
                   {m.access
                     .filter((a) => a.club === c.id && a.active)
                     .map((a) => a.name)
                     .join(", ") || "Not set"}
                 </td>
-                <td>{list.length}</td>
-                <td>{sum(list, (r) => +(r.status === "Pending"))}</td>
-                <td>₹{sum(list, (r) => (r.paid ? r.amount : 0))}</td>
-                <td>{sum(list, (r) => +!!r.attendance)}</td>
+                <td data-label="Registrations">{list.length}</td>
+                <td data-label="To confirm">
+                  {sum(list, (r) => +(r.status === "Pending"))}
+                </td>
+                <td data-label="Paid">
+                  ₹{sum(list, (r) => (r.paid ? r.amount : 0))}
+                </td>
+                <td data-label="Checked in">
+                  {sum(list, (r) => +!!r.attendance)}
+                </td>
               </tr>
             );
           })}

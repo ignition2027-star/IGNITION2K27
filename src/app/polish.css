@@ -1039,7 +1039,7 @@
   display: block;
   padding: 0 10px 4px;
 }
-.interior .desk aside .desk-group a {
+.interior .desk .desk-group a {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -1060,14 +1060,15 @@
 .interior .desk.desk button {
   border-radius: 8px;
 }
-.desk aside > button,
+.desk .desk-logout,
 .desk :is(.desk-refresh, .desk-create, .record-actions button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
-.interior .desk aside > button {
+.interior .desk .desk-logout {
+  width: 100%;
   margin-top: 14px;
 }
 .festival .desk .work h2 {
@@ -1624,13 +1625,6 @@
   .interior .desk.desk {
     grid-template-columns: minmax(0, 1fr);
   }
-  .desk aside :is(.desk-who, .desk-group) {
-    display: none;
-  }
-  .interior .desk aside > button {
-    margin: 0;
-    padding-inline: 16px;
-  }
 }
 @media (max-width: 700px) {
   .desk .work .metrics.metrics {
@@ -1674,5 +1668,428 @@
   }
   .desk .work > form.fields > button.button {
     justify-self: stretch;
+  }
+}
+
+/* Dashboard on tablets and phones: a bottom bar and a menu sheet. */
+.desk-bar,
+.interior .desk.desk .tools-toggle {
+  display: none;
+}
+.desk-count {
+  scroll-margin-top: 82px;
+}
+.desk-alert {
+  margin-bottom: 16px;
+}
+.club-totals td:nth-child(n + 3) {
+  white-space: nowrap;
+}
+.desk-sheet {
+  width: min(100%, 620px);
+  max-width: none;
+  max-height: 86dvh;
+  margin: auto auto 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #8a4a3f;
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: #1b080a;
+  color: #fff;
+}
+.desk-sheet::backdrop {
+  background: #060102c2;
+}
+html:has(.desk-sheet[open]) {
+  overflow: hidden;
+}
+.desk-sheet-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 8px;
+  padding: 0 14px calc(18px + env(safe-area-inset-bottom));
+}
+.desk-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-inline: -14px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #1b080a;
+}
+.desk-sheet .desk-who {
+  padding: 0 8px;
+  border: 0;
+}
+.desk-sheet-head button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  margin: 0;
+  padding: 0;
+}
+.desk-sheet .desk-group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.desk-sheet .desk-group > small {
+  grid-column: 1 / -1;
+}
+.interior .desk .desk-sheet .desk-group a {
+  gap: 9px;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+@media (max-width: 400px) {
+  .interior .desk .desk-sheet .desk-group a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 345px) {
+  .interior .desk .desk-sheet .desk-group a {
+    gap: 6px;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+.desk-sheet .desk-group a[aria-current] {
+  background: linear-gradient(115deg, #d2191d, #820911);
+  color: #fff;
+}
+.desk-sheet .desk-logout {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1050px) {
+  .interior .desk > aside {
+    display: none;
+  }
+  /* The entry animation would briefly move the fixed bar. */
+  main > section.desk:first-child {
+    animation: none;
+  }
+  .desk-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+    border-top: 1px solid #8a4a3f;
+    background: #1b080a;
+    box-shadow: 0 -8px 24px #0009;
+  }
+  .interior .desk.desk .desk-bar > :is(a, button) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 140px;
+    min-height: 50px;
+    margin: 0;
+    padding: 4px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: #e3c8be;
+    font:
+      600 11px/1.2 Inter,
+      sans-serif;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .desk-bar svg {
+    width: 20px;
+    height: 20px;
+    color: #ff8568;
+  }
+  .interior .desk.desk .desk-bar > :is([aria-current], [data-current="true"]) {
+    background: #5b1013;
+    color: #fff;
+  }
+  .desk-bar > :is([aria-current], [data-current="true"]) svg {
+    color: #ffcf83;
+  }
+  /* Keeps the end of the page and messages clear of the bar. */
+  .festival:has(.desk) + footer.foot {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  .festival .desk .feedback {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  html:has(.desk) {
+    scroll-padding-bottom: 140px;
+  }
+  /* A failed save is reported here, so it has to stay in view. */
+  .demo:has(+ main .desk) {
+    position: sticky;
+    top: 66px;
+    z-index: 35;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .desk .work .desk-head {
+    flex-wrap: nowrap;
+    margin-bottom: 14px;
+  }
+  .interior .desk .desk-refresh {
+    flex: none;
+    width: 44px;
+    padding: 0;
+  }
+  .desk-refresh span,
+  .record-toggle ~ button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .desk-alert {
+    padding: 12px 14px;
+  }
+  .desk-alert p {
+    flex-basis: 100%;
+  }
+
+  /* Each club becomes a card, so nothing scrolls sideways. */
+  .club-totals :is(table, tbody, th) {
+    display: block;
+  }
+  .club-totals thead {
+    display: none;
+  }
+  .club-totals tbody tr {
+    display: grid;
+    grid-template-columns: 1.35fr 1.1fr 1fr 1.05fr;
+    gap: 8px;
+    padding: 13px 14px;
+    border-bottom: 1px solid #70312a66;
+  }
+  .club-totals tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .desk .club-totals tbody tr > :is(th, td):nth-child(n) {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .club-totals tbody th,
+  .club-totals td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .club-totals td {
+    font-weight: 700;
+  }
+  .club-totals td:nth-child(2) {
+    margin-top: -6px;
+    color: var(--soft);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .club-totals td::before {
+    content: attr(data-label);
+    display: block;
+    color: #c99f92;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .club-totals td:nth-child(2)::before {
+    content: attr(data-label) ": ";
+    display: inline;
+    font-size: inherit;
+  }
+
+  /* Search stays open and the filters fold away. */
+  .interior .desk .work .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 10px;
+  }
+  .interior .desk .work .tools[data-open="false"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .interior .desk.desk .tools-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding-inline: 13px;
+  }
+  .desk .work .tools > :is(input, select):is(input, select) {
+    grid-column: auto;
+  }
+  .interior
+    .desk.desk
+    .tools[data-open="false"]
+    > :is(select, button:not(.tools-toggle)) {
+    display: none;
+  }
+  /* A club admin has one filter less, which leaves the last button alone. */
+  .interior .desk .tools > button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .interior .desk .tools > select {
+    padding-inline: 10px 4px;
+    text-overflow: ellipsis;
+  }
+
+  /* Records */
+  .interior .desk .record-search {
+    margin-top: 0;
+  }
+  .interior .desk .record-row {
+    align-items: flex-start;
+  }
+  .festival .desk .record-row > img {
+    width: 88px;
+  }
+  .record-text {
+    flex-basis: 50%;
+  }
+  .interior .desk .record-row .record-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .interior .desk .record-actions button {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .desk .record-row .record-actions .record-toggle {
+    flex: 1 1 auto;
+  }
+  .desk .record-toggle ~ button {
+    flex: 0 0 auto;
+    min-width: 46px;
+  }
+  .entry-head {
+    flex-wrap: nowrap;
+  }
+  .entry-head .record-tags {
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 50%;
+  }
+  .entry-head .state-chip {
+    white-space: normal;
+  }
+  /* Two chips would squeeze the name, so they move below it. */
+  .entry-head:has(.state-chip + .state-chip) {
+    flex-wrap: wrap;
+  }
+  .entry-head:has(.state-chip + .state-chip) .record-tags {
+    flex: 1 1 100%;
+    flex-direction: row;
+    max-width: none;
+  }
+  .entry-facts {
+    gap: 8px 14px;
+  }
+  .entry > .entry-facts > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .desk .entry > .record-actions {
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+  .desk .entry > .record-actions > :is(a, button) {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    text-align: center;
+  }
+  .desk .entry > .record-actions a {
+    border: 1px solid #79413a;
+    border-radius: 8px;
+    background: #110809;
+  }
+  .interior .desk .work .entry > select {
+    flex: 1 1 100%;
+  }
+  .interior .desk .work .entry > button {
+    flex: 1 1 40%;
+  }
+  .access-row > p:first-child {
+    flex-basis: 100%;
+  }
+  .access-row .record-actions {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+  .admin-pages button {
+    flex: 1;
+  }
+  .admin-pages span {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  /* Long forms keep Save in reach. */
+  .interior .desk .work > form.fields {
+    gap: 14px;
+  }
+  .interior .desk .work > form.fields > button.button {
+    position: sticky;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    z-index: 3;
+    box-shadow: 0 8px 24px #000a;
+  }
+  .festival .desk .work:has(> form.fields) > .feedback {
+    bottom: calc(128px + env(safe-area-inset-bottom));
+  }
+  .desk .work > form.fields + button {
+    width: 100%;
+    margin-top: 10px;
+  }
+  .interior .desk .entry form.fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .interior .desk .entry form.fields > button.button {
+    width: 100%;
+    padding-inline: 10px;
+  }
+  .desk-count {
+    scroll-margin-top: 20px;
+    margin-top: 10px;
+  }
+  .interior .desk .work > .scan {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .interior .desk .work > .scan > * {
+    margin: 0;
+  }
+  .scan > :not(button) {
+    grid-column: 1 / -1;
+  }
+  .scan-result button {
+    width: 100%;
+  }
+}
+@media print {
+  .desk-bar {
+    display: none;
   }
 }

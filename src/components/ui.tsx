@@ -119,10 +119,15 @@ export function Form({
               v[k] &&
               !/^(https:\/\/|\/[^/]|data:image\/)/.test(v[k]))
           )
-            return setError(k, {
-              message:
-                v[k] || k === "confirm" ? hints[k] : "Fill in this field",
-            });
+            return setError(
+              k,
+              {
+                message:
+                  v[k] || k === "confirm" ? hints[k] : "Fill in this field",
+              },
+              // The field may be far above the button on a phone.
+              { shouldFocus: true },
+            );
         }
         await save(v);
       })}
