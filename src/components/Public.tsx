@@ -37,6 +37,8 @@ import type { Contest } from "../data/demo";
 import { available, registrationLabel, minTeam } from "./availability";
 import { options } from "./formUtils";
 import { Associations, ClubCards, ClubMark } from "./Associations";
+import { RuleBook } from "./RuleBook";
+import { ruleBookUrl } from "./ruleBookStorage";
 import {
   EventCard,
   EventFeature,
@@ -448,10 +450,13 @@ export function Public({ path }: { path: string }) {
       {
         label: "Rules and format",
         value: rules && rules !== "TBA" ? rules : "",
+        hasPdf: !!ruleBookUrl(e),
         Icon: ListChecks,
       },
     ];
-    const missing = sections.filter((x) => !x.value).map((x) => x.label);
+    const missing = sections
+      .filter((x) => !x.value && !x.hasPdf)
+      .map((x) => x.label);
     return (
       <section className="event-detail">
         <Link className="event-back" href={"/events/" + e.category}>
@@ -469,6 +474,7 @@ export function Public({ path }: { path: string }) {
               {[eventKind(e), e.mode].filter(Boolean).join(" · ")}
             </div>
             <h1 className="title">{e.name}</h1>
+            <RuleBook event={e} />
           </div>
           <a
             className="event-art"

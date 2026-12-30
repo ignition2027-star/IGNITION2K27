@@ -257,6 +257,13 @@ export const saveItem = (
       .throwOnError();
     return catalogOf(data);
   });
+export const saveRuleBook = (eventId: string, fileId: string | null) =>
+  change(async () => {
+    const { data } = await db!
+      .rpc("ignite_set_rule_book", { event_id: eventId, file_id: fileId })
+      .throwOnError();
+    return catalogOf(data);
+  });
 export const call = (
   name: "ignite_set_club_admin" | "ignite_remove_club_admin",
   values: object,

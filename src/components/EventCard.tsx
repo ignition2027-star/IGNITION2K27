@@ -12,6 +12,7 @@ import { useFest, useLive } from "../stores/festival";
 import type { Contest } from "../data/demo";
 import { registrationLabel } from "./availability";
 import { eventCover, retryCover } from "./catalogUtils";
+import { RuleBook } from "./RuleBook";
 
 const publicStates: Record<string, string> = {
   "QR pending": "Opening soon",
@@ -105,6 +106,7 @@ export function EventCard({
           </div>
         </div>
       </Link>
+      <RuleBook event={e} />
       {open && (
         <button className="button ev-go" onClick={register}>
           Register now <ArrowUpRight size={18} aria-hidden="true" />
@@ -149,6 +151,7 @@ export function EventFeature({ e, club }: { e: Contest; club?: string }) {
           </span>
         </div>
         <div className="ev-feature-actions">
+          <RuleBook event={e} />
           <button className="button ev-go" onClick={register}>
             Register now <ArrowUpRight size={20} aria-hidden="true" />
           </button>

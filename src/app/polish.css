@@ -105,7 +105,7 @@
 .ev-card[data-open="true"] {
   border-color: #b9812f;
 }
-.ev-card > a {
+.ev-card > a:first-child {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -210,6 +210,36 @@
 }
 .ev-card > .button.ev-go.ev-go {
   margin: 0 14px 14px;
+}
+.festival a.rule-book {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.festival a.rule-book:is(:hover, :focus-visible) {
+  color: white;
+}
+.ev-card > .rule-book {
+  margin: 0 14px 9px;
+  border: 1px solid #ffbd6345;
+  border-radius: 8px;
+  background: #ffbd630a;
+}
+.festival .checkout-summary > a.rule-book {
+  margin: 0 0 6px;
+}
+.desk .rule-book-editor > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
 }
 
 /* Home: registration open now */
@@ -1510,6 +1540,10 @@
     margin: 0 9px 10px;
     padding-inline: 8px;
     font-size: 16px;
+  }
+  .ev-card > .rule-book {
+    margin-inline: 9px;
+    font-size: 13px;
   }
   .ev-card[data-open="true"]:first-child {
     grid-column: 1 / -1;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { db, useFest } from "../stores/festival";
 import { ParticipantForm } from "./ParticipantForm";
+import { RuleBook } from "./RuleBook";
 import { validCollegeEmail } from "./college";
 import { A, Form } from "./ui";
 import { available, minTeam, remaining } from "./availability";
@@ -162,6 +163,7 @@ function Registration({ id }: { id: string }) {
     return (
       <section>
         <h1 className="title">{event.name}</h1>
+        <RuleBook event={event} />
         <p role="status">
           {paused} Registration is paused. Please check back before paying.
         </p>
@@ -173,6 +175,7 @@ function Registration({ id }: { id: string }) {
     return (
       <section>
         <h1 className="title">{event.name}</h1>
+        <RuleBook event={event} />
         <p>Registration is closed for this event.</p>
         <A to="register">Choose another event</A>
       </section>
@@ -496,6 +499,7 @@ function Registration({ id }: { id: string }) {
           <div className="checkout-summary">
             <h2>Selected event</h2>
             <h3>{event.name}</h3>
+            <RuleBook event={event} />
             <dl>
               {[
                 ["Date", event.day],

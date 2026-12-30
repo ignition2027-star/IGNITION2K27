@@ -51,6 +51,7 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
     "select ignite_log('a','b','c')",
     "select ignite_update_entry('IGN-unscripted1','{}')",
     "select ignite_save_item('events','{}')",
+    "select ignite_set_rule_book('robo-race',null)",
     "select ignite_set_club_admin('a@b.co','a','b',true)",
     "select ignite_remove_club_admin('a@b.co')",
   ])
@@ -140,6 +141,14 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
     `${host}/storage/v1/object/public/ignite-posters/${event}/${file}-${width}.jpg`;
   const upload = (name, bucket = "ignite-posters") =>
     rows("insert into storage.objects values($1,$2)", [bucket, name]);
+  const book = async (id, version) =>
+    (await rows("select ignite_set_rule_book($1,$2) as v", [id, version]))[0].v;
+  const bucket = "ignite-rule-books";
+  const pdf = `robo-race/${file}.pdf`;
+  for (const name of [pdf, `bizquest/${file}.pdf`])
+    await assert.rejects(upload(name, bucket), /row-level security/);
+  await assert.rejects(book("robo-race", file), /No rule book access/);
+  await assert.rejects(book("bizquest", null), /No rule book access/);
   await upload(`bizquest/${file}-1920.jpg`);
   for (const [name, bucket] of [
     [`robo-race/${file}-1920.jpg`],
@@ -193,6 +202,25 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
 
   // The other club, an unconfirmed login and a stranger.
   await as("robo@example.org", 3);
+  // Rule books must reference an actual upload for the specific event.
+  for (const name of [`bizquest/${file}.pdf`, pdf + ".html", "robo-race/test.pdf", "x/" + pdf])
+    await assert.rejects(upload(name, bucket), /row-level security/);
+  await assert.rejects(book("bizquest", file), /Choose a Cyborg/);
+  await assert.rejects(book("robo-race", file), /Upload the rule book/);
+  await assert.rejects(call("ignite_save_item", "events", { id: "robo-race", ruleBook: file }), deny);
+  await upload(pdf, bucket);
+  await assert.rejects(book("line-follower", file), /Upload the rule book/);
+  const published = await book("robo-race", file);
+  assert.deepEqual(find(published, "robo-race"), { ...find(before, "robo-race"), ruleBook: file });
+  assert.equal((await call("ignite_dashboard")).activity[0].action, "Rule book published");
+  await run("set role anon");
+  assert.equal(find((await rows("select data from ignite_catalog"))[0].data, "robo-race").ruleBook, file);
+  await assert.rejects(upload(pdf, bucket), /row-level security/);
+  await as("robo@example.org", 3);
+  const replacement = crypto.randomUUID();
+  await upload(`robo-race/${replacement}.pdf`, bucket);
+  assert.equal(find(await book("robo-race", replacement), "robo-race").ruleBook, replacement);
+  assert.deepEqual(find(await book("robo-race", null), "robo-race"), find(before, "robo-race"));
   await assert.rejects(call("ignite_save_item", "notices", { id: "n1" }, true), /your club events/); // prettier-ignore
   assert.equal((await rows("select * from ignite_entries")).length, 4);
   assert(!JSON.stringify(await call("ignite_dashboard")).includes("iic@"));
@@ -214,6 +242,8 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   // Main admin edits keep club edits. Pausing or removing access works at once.
   await main();
   await upload(`robo-race/${file}-768.jpg`);
+  await upload(`line-follower/${file}.pdf`, bucket);
+  assert.equal(find(await book("line-follower", file), "line-follower").ruleBook, file);
   const both = await call("ignite_save_item", "events", { id: "unscripted", closed: true }); // prettier-ignore
   assert.deepEqual([find(both, "unscripted").venue, find(both, "unscripted").closed], ["Hall 2", true]); // prettier-ignore
   await assert.rejects(call("ignite_save_item", "events", { id: "unscripted" }, true), /In use/); // prettier-ignore
@@ -231,6 +261,8 @@ insert into public.ignite_entries(id,data) select 'IGN-'||e||n,jsonb_build_objec
   await main();
   await call("ignite_remove_club_admin", "robo@example.org");
   await as("robo@example.org", 3);
+  await assert.rejects(upload(pdf, bucket), /row-level security/);
+  await assert.rejects(book("robo-race", file), /No rule book access/);
   await assert.rejects(call("ignite_update_entry", "IGN-robo-race1", { attendance: true }), /not found/); // prettier-ignore
   console.log("PASS: club isolation, main admin control, payments, check-in, events, announcements, revoked access"); // prettier-ignore
 } catch (e) {
