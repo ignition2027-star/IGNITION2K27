@@ -47,6 +47,9 @@ import { Activity, ClubAdmins, ClubTotals } from "./ClubAdmins";
 import { clubName, eventCover, retryCover } from "./catalogUtils";
 import { Form, A, Filter, Empty, Pass } from "./ui";
 import { preparePoster, uploadPoster, type Poster } from "./posterUpload";
+import { RuleBook } from "./RuleBook";
+import { ruleBookClub } from "./ruleBookStorage";
+import { RuleBookEditor } from "./RuleBookEditor";
 import { isValid, passLink } from "./passes";
 import { download, options } from "./formUtils";
 import { closedReason, minTeam, registrationLabel } from "./availability";
@@ -376,6 +379,8 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
         : m.notices.filter((n) => events.some((e) => e.id === n.event));
   const mayCreate = admin || collection === "notices";
   const current = records.find((x) => x.id === edit);
+  const currentEvent =
+    collection === "events" && events.find((e) => e.id === edit);
   const shown = records.filter((x) =>
     x.name.toLowerCase().includes(q.trim().toLowerCase()),
   );
@@ -659,6 +664,9 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
             )}
             {edit && (
               <>
+                {currentEvent && currentEvent.category === ruleBookClub && (
+                  <RuleBookEditor key={currentEvent.id} event={currentEvent} />
+                )}
                 {(collection === "events" || collection === "categories") && (
                   <label>
                     {collection === "events" ? "Change poster" : "Change cover"}{" "}
@@ -750,6 +758,8 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                     collection === "notices" ? "Preview announcement" : "Save"
                   }
                   save={async (v) => {
+                    // The independent PDF editor may have changed this since the form opened.
+                    delete v.ruleBook;
                     if (
                       collection === "notices" &&
                       !confirm(
@@ -861,6 +871,9 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                     <p>{"description" in x ? x.description : x.email}</p>
                   )}
                   <div className="record-tags">
+                    {collection === "events" && (
+                      <RuleBook event={x as Contest} />
+                    )}
                     {collection === "events" && (
                       <span
                         className="state-chip"

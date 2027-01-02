@@ -105,7 +105,7 @@
 .ev-card[data-open="true"] {
   border-color: #b9812f;
 }
-.ev-card > a {
+.ev-card > a:first-child {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -210,6 +210,36 @@
 }
 .ev-card > .button.ev-go.ev-go {
   margin: 0 14px 14px;
+}
+.festival a.rule-book {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.festival a.rule-book:is(:hover, :focus-visible) {
+  color: white;
+}
+.ev-card > .rule-book {
+  margin: 0 14px 9px;
+  border: 1px solid #ffbd6345;
+  border-radius: 8px;
+  background: #ffbd630a;
+}
+.festival .checkout-summary > a.rule-book {
+  margin: 0 0 6px;
+}
+.desk .rule-book-editor > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
 }
 
 /* Home: registration open now */
@@ -506,6 +536,63 @@
 }
 .info-card .event-contacts.event-contacts {
   margin: 0 0 14px;
+}
+.panel-card {
+  margin-top: clamp(26px, 4vw, 64px);
+}
+.panel-card + .event-info.event-info {
+  margin-top: 18px;
+}
+.panel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px clamp(20px, 3vw, 44px);
+  margin-top: 18px;
+}
+.panel-poster .event-art {
+  display: block;
+}
+.panel-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  color: #ffd078;
+  font-size: 15px;
+  font-weight: 700;
+}
+.panel-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel-list li {
+  display: grid;
+  gap: 3px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.panel-list li:first-child {
+  border-top: 0;
+}
+.festival .panel-list h3 {
+  margin: 0;
+  color: #fff;
+  font:
+    700 21px/1.15 Rajdhani,
+    sans-serif;
+}
+.panel-list strong {
+  color: #ffd078;
+  font-size: 15px;
+}
+.panel-list span {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.45;
 }
 .info-soon {
   margin: 0;
@@ -1456,6 +1543,12 @@
   .event-info > div:first-child {
     gap: 12px;
   }
+  .panel-card + .event-info.event-info {
+    margin-top: 12px;
+  }
+  .panel-grid {
+    grid-template-columns: 100%;
+  }
   /* Keeps the register button in reach while the poster and facts scroll. */
   .interior .event-main .event-register:enabled {
     position: sticky;
@@ -1511,6 +1604,10 @@
     margin: 0 9px 10px;
     padding-inline: 8px;
     font-size: 16px;
+  }
+  .ev-card > .rule-book {
+    margin-inline: 9px;
+    font-size: 13px;
   }
   .ev-card[data-open="true"]:first-child {
     grid-column: 1 / -1;

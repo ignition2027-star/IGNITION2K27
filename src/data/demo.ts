@@ -10,6 +10,7 @@ export interface Contest extends Category {
   coordinators?: string;
   thumbnail?: string;
   paymentQr?: string;
+  ruleBook?: string;
   category: string;
   feeLabel?: string;
   mode?: string;
