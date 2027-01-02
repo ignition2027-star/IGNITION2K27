@@ -45,6 +45,8 @@ Then run 20261226001300_club_event_details.sql once, **before** deploying the ve
 
 Run 20261230001400_club_rule_books.sql once to enable rule books. Under Events → Edit, Cyborg & e-Yantra admins and the main admin can publish one public PDF up to 5 MB per existing Cyborg & e-Yantra event. Publishing is independent of the event form. Replacing or removing a link leaves previous files available at their original public addresses in `ignite-rule-books`. Only upload material intended for public distribution.
 
+Run 20270102001500_payment_screenshots.sql once, **before** deploying the version of the site that asks for a payment screenshot. Paid registrations then need a screenshot of the UPI payment, kept in the private `ignite-payment-proofs` bucket. Only the main admin and the event's club admins can open it, from the registration in the dashboard.
+
 - The main admin is the account with `ignite_role = admin` (step 4 above). It sees every club and gives, pauses or removes access under Club admins in the dashboard.
 - A club admin is a login whose confirmed email is listed under Club admins. Create the login in Supabase (Authentication, Users, Add user, Auto Confirm User). Public sign-up stays disabled. Access changes apply to the next request, with no new sign-in.
 - Club admins read only their own club's registrations. They confirm payments, check students in, enter results, create certificates, open or close registration for their events, edit their event details including name, fee, team size, poster and payment QR and post announcements for their events.

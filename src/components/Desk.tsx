@@ -51,6 +51,7 @@ import { RuleBook } from "./RuleBook";
 import { ruleBookClub } from "./ruleBookStorage";
 import { RuleBookEditor } from "./RuleBookEditor";
 import { isValid, passLink } from "./passes";
+import { openProof } from "./paymentProof";
 import { download, options } from "./formUtils";
 import { closedReason, minTeam, registrationLabel } from "./availability";
 import type { Contest, Entry, Staff } from "../data/demo";
@@ -196,6 +197,33 @@ export function Auth({ page }: { page: string }) {
         <Link href="/register">Register for an event</Link>
       </p>
     </section>
+  );
+}
+// Opens the student's payment screenshot in a new tab through a short-lived link.
+function ProofButton({ path }: { path: string }) {
+  const [note, setNote] = useState("");
+  return (
+    <p className="entry-proof">
+      <button
+        type="button"
+        onClick={async () => {
+          // Opened first so phones do not block it as a pop-up.
+          const tab = window.open("", "_blank");
+          setNote("");
+          try {
+            const url = await openProof(path);
+            if (tab) tab.location.href = url;
+            else window.location.href = url;
+          } catch (e) {
+            tab?.close();
+            setNote((e as Error).message);
+          }
+        }}
+      >
+        View payment screenshot
+      </button>
+      {note && <span role="alert"> {note}</span>}
+    </p>
   );
 }
 /** Label and value pairs. Empty values are left out. */
@@ -1173,6 +1201,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                         " This UTR is also on a cancelled registration. Check that it was not refunded."}
                     </p>
                   )}
+                  {r.proof && <ProofButton path={r.proof} />}
                   <details>
                     <summary>More details</summary>
                     <Facts

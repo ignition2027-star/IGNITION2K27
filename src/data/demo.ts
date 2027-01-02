@@ -44,6 +44,7 @@ export interface Entry extends Person {
   paid: boolean;
   amount: number;
   utr?: string;
+  proof?: string;
   audience?: string;
   feeLabel?: string;
   order: string;
