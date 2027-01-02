@@ -2294,9 +2294,6 @@ main .associations {
   padding-inline: clamp(12px, 3vw, 48px);
   gap: 24px;
 }
-.desk aside select {
-  display: none;
-}
 .desk aside > button {
   width: 100%;
 }
@@ -2378,29 +2375,6 @@ main .associations {
   margin: 0;
 }
 @media (max-width: 1050px) {
-  .festival .desk aside {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 10px;
-    overflow: visible;
-    max-height: none;
-    white-space: normal;
-    margin-bottom: 20px;
-  }
-  .desk aside :is(a, h3) {
-    display: none;
-  }
-  .desk aside select {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    font-size: 16px;
-    font-weight: 700;
-  }
-  .desk aside button {
-    margin: 0;
-  }
   .desk .work .metrics {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -2831,11 +2805,6 @@ main .associations {
 .record-meta span[data-state="Fee pending"] {
   border-color: #d08a35;
   color: #ffd284;
-}
-@media (max-width: 1050px) {
-  .interior .desk aside {
-    padding: 10px;
-  }
 }
 .interior .catalog article > a:has(img.event-cover) {
   align-items: stretch;

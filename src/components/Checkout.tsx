@@ -10,6 +10,7 @@ import { A, Form } from "./ui";
 import { available, minTeam, remaining } from "./availability";
 import { eventCover, retryCover } from "./catalogUtils";
 import { fetchPass, newReceipt, rememberPass } from "./passes";
+import { uploadProof } from "./paymentProof";
 
 type Member = { name: string; email: string };
 type Draft = {
@@ -20,6 +21,7 @@ type Draft = {
   team: string;
   members: Member[];
   utr: string;
+  proof: string;
   audience: string;
 };
 const draftKey = "ignite-draft";
@@ -37,6 +39,7 @@ function readDraft(
     team: "",
     members: Array.from({ length: min - 1 }, () => ({ name: "", email: "" })),
     utr: "",
+    proof: "",
     audience: "Internal",
   };
   try {
@@ -69,6 +72,8 @@ function rejection(error: { code?: string; message?: string }) {
       "Fee pending": "The fee for this event is not confirmed yet.",
       "Check payment details":
         "Check the 12-digit UPI reference number and try again.",
+      "Upload the payment screenshot again":
+        "The payment screenshot was not found. Choose it again.",
     }[error.message || ""] ||
     "Registration was not saved. Check your details and try again."
   );
@@ -94,8 +99,9 @@ function Registration({ id }: { id: string }) {
     [draft, setDraft] = useState(() => readDraft(id, m.profile, min)),
     [preview, setPreview] = useState(false),
     [setup, setSetup] = useState(false),
-    [note, N] = useState("");
-  const { step, p, team, members, utr, audience, receipt } = draft;
+    [note, N] = useState(""),
+    [uploading, setUploading] = useState(false);
+  const { step, p, team, members, utr, proof, audience, receipt } = draft;
   const put = (patch: Partial<Draft>) => {
     N("");
     setDraft((d) => ({ ...d, ...patch }));
@@ -185,6 +191,9 @@ function Registration({ id }: { id: string }) {
     if (qrMissing) return;
     if (amount > 0 && !/^\d{12}$/.test(utr))
       return N("Enter the 12-digit UPI reference number.");
+    if (uploading) return N("Wait for the screenshot to finish uploading.");
+    if (amount > 0 && !proof)
+      return N("Upload the screenshot of your successful payment.");
     if (!db) return setPreview(true);
     N("");
     let error: { code?: string; message?: string } | null = null;
@@ -201,6 +210,7 @@ function Registration({ id }: { id: string }) {
             audience,
             amount,
             utr: amount > 0 ? utr : null,
+            proof: amount > 0 ? proof : null,
           },
         ],
         receipt,
@@ -389,7 +399,7 @@ function Registration({ id }: { id: string }) {
                   <select
                     value={audience}
                     onChange={(ev) =>
-                      put({ audience: ev.target.value, utr: "" })
+                      put({ audience: ev.target.value, utr: "", proof: "" })
                     }
                   >
                     <option value="Internal">Internal · Free</option>
@@ -424,8 +434,8 @@ function Registration({ id }: { id: string }) {
                           Check the recipient, then pay exactly ₹{amount}.
                         </li>
                         <li>
-                          Come back here and enter the 12-digit UPI reference
-                          number (UTR) from the payment details.
+                          Come back here, enter the 12-digit UPI reference
+                          number (UTR) and upload a screenshot of the payment.
                         </li>
                       </ol>
                       <label>
@@ -444,6 +454,35 @@ function Registration({ id }: { id: string }) {
                           }
                         />
                       </label>
+                      <label className="proof-upload">
+                        Payment screenshot
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploading}
+                          onChange={async (ev) => {
+                            const file = ev.target.files?.[0];
+                            ev.target.value = "";
+                            if (!file) return;
+                            setUploading(true);
+                            N("");
+                            try {
+                              put({ proof: await uploadProof(receipt, file) });
+                            } catch (e) {
+                              N((e as Error).message);
+                            } finally {
+                              setUploading(false);
+                            }
+                          }}
+                        />
+                      </label>
+                      <p role="status">
+                        {uploading
+                          ? "Uploading screenshot…"
+                          : proof
+                            ? "Screenshot attached. Choose another to replace it."
+                            : "Required: upload the payment success screen showing the amount and UTR."}
+                      </p>
                       <p>Never share your UPI PIN.</p>
                     </div>
                   )}

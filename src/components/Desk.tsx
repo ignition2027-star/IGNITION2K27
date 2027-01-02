@@ -17,6 +17,7 @@ import {
   LockOpen,
   LogOut,
   Megaphone,
+  Menu,
   Pencil,
   Plus,
   QrCode,
@@ -24,12 +25,14 @@ import {
   ScanLine,
   Settings,
   ShieldUser,
+  SlidersHorizontal,
   Ticket,
   Trash2,
   Trophy,
   UserCheck,
   Users,
   UsersRound,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -48,6 +51,7 @@ import { RuleBook } from "./RuleBook";
 import { ruleBookClub } from "./ruleBookStorage";
 import { RuleBookEditor } from "./RuleBookEditor";
 import { isValid, passLink } from "./passes";
+import { openProof } from "./paymentProof";
 import { download, options } from "./formUtils";
 import { closedReason, minTeam, registrationLabel } from "./availability";
 import type { Contest, Entry, Staff } from "../data/demo";
@@ -68,6 +72,8 @@ const sections = {
     ["Account", "password"],
   ],
 };
+// Always in reach at the bottom of a phone. The rest is in the menu sheet.
+const quick = ["overview", "registrations", "payments", "scanner"];
 const icons: Record<string, LucideIcon> = {
   overview: Gauge,
   reports: FileText,
@@ -193,6 +199,33 @@ export function Auth({ page }: { page: string }) {
     </section>
   );
 }
+// Opens the student's payment screenshot in a new tab through a short-lived link.
+function ProofButton({ path }: { path: string }) {
+  const [note, setNote] = useState("");
+  return (
+    <p className="entry-proof">
+      <button
+        type="button"
+        onClick={async () => {
+          // Opened first so phones do not block it as a pop-up.
+          const tab = window.open("", "_blank");
+          setNote("");
+          try {
+            const url = await openProof(path);
+            if (tab) tab.location.href = url;
+            else window.location.href = url;
+          } catch (e) {
+            tab?.close();
+            setNote((e as Error).message);
+          }
+        }}
+      >
+        View payment screenshot
+      </button>
+      {note && <span role="alert"> {note}</span>}
+    </p>
+  );
+}
 /** Label and value pairs. Empty values are left out. */
 function Facts({ list }: { list: string[][] }) {
   return (
@@ -262,7 +295,10 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
     [image, I] = useState(""),
     [scan, S] = useState(""),
     [club, U] = useState(""),
-    [checked, H] = useState("");
+    [checked, H] = useState(""),
+    [tools, T] = useState(false);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const list = useRef<HTMLParagraphElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   // The chosen poster, still being prepared until this settles.
   const poster = useRef<Promise<Poster>>(null);
@@ -404,6 +440,12 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
     // Another admin may have changed it first, so show the current state.
     else void refreshDesk();
   }
+  // The page buttons sit below the records, so start the next page at its top.
+  const turn = (to: number) => {
+    D(to);
+    list.current?.scrollIntoView();
+  };
+  const filters = [club, filter, college, pay].filter(Boolean).length;
   const exportCSV = () =>
     download(
       "registrations.csv",
@@ -462,60 +504,96 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
           .join("\r\n"),
       "text/csv;charset=utf-8",
     );
+  const sectionLink = (l: string) => {
+    const Icon = icons[l];
+    return (
+      <Link
+        key={l}
+        aria-current={view === l ? "page" : undefined}
+        href={"/" + role + "/" + l}
+      >
+        <Icon size={17} aria-hidden="true" />
+        {title(l)}
+      </Link>
+    );
+  };
+  const who = (
+    <div className="desk-who">
+      <small>{admin ? "Signed in as" : "Club admin"}</small>
+      <h3>
+        {admin
+          ? "Main admin"
+          : clubs.find(([id]) => id === m.club)?.[1] || "Club"}
+      </h3>
+    </div>
+  );
+  const menuBody = (
+    <>
+      {groups.map(([group, list]) => (
+        <div className="desk-group" key={group}>
+          <small>{group}</small>
+          {list.split(" ").map(sectionLink)}
+        </div>
+      ))}
+      <button
+        className="desk-logout"
+        onClick={async () => {
+          const result = await db?.auth.signOut({ scope: "local" });
+          if (result?.error) {
+            sheet.current?.close();
+            return N(result.error.message);
+          }
+          router.push("/");
+        }}
+      >
+        <LogOut size={16} aria-hidden="true" /> Logout
+      </button>
+    </>
+  );
   return (
     <section className="desk">
       <aside ref={menu}>
-        <div className="desk-who">
-          <small>{admin ? "Signed in as" : "Club admin"}</small>
-          <h3>
-            {admin
-              ? "Main admin"
-              : clubs.find(([id]) => id === m.club)?.[1] || "Club"}
-          </h3>
-        </div>
-        <select
-          aria-label="Admin section"
-          value={view}
-          onChange={(ev) => router.push("/" + role + "/" + ev.target.value)}
-        >
-          {groups.map(([group, list]) => (
-            <optgroup key={group} label={group}>
-              {list.split(" ").map((section) => (
-                <option key={section} value={section}>
-                  {title(section)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        {groups.map(([group, list]) => (
-          <div className="desk-group" key={group}>
-            <small>{group}</small>
-            {list.split(" ").map((l) => {
-              const Icon = icons[l];
-              return (
-                <Link
-                  key={l}
-                  aria-current={view === l ? "page" : undefined}
-                  href={"/" + role + "/" + l}
-                >
-                  <Icon size={17} aria-hidden="true" />
-                  {title(l)}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-        <button
-          onClick={async () => {
-            const result = await db?.auth.signOut({ scope: "local" });
-            if (result?.error) return N(result.error.message);
-            router.push("/");
-          }}
-        >
-          <LogOut size={16} aria-hidden="true" /> Logout
-        </button>
+        {who}
+        {menuBody}
       </aside>
+      {/* A div, because the site header styles every nav element. */}
+      <div className="desk-bar" role="navigation" aria-label="Dashboard">
+        {quick.map(sectionLink)}
+        <button
+          aria-haspopup="dialog"
+          data-current={!quick.includes(view)}
+          onClick={() => sheet.current?.showModal()}
+        >
+          <Menu size={17} aria-hidden="true" />
+          Menu
+        </button>
+      </div>
+      <dialog
+        ref={sheet}
+        className="desk-sheet"
+        aria-label="Dashboard menu"
+        onClick={(ev) => {
+          // The backdrop, or a link to a section, which may be the open one.
+          if (
+            ev.target === ev.currentTarget ||
+            (ev.target as Element).closest("a")
+          )
+            sheet.current?.close();
+        }}
+      >
+        <div className="desk-sheet-body">
+          <div className="desk-sheet-head">
+            {who}
+            <button
+              aria-label="Close menu"
+              onClick={() => sheet.current?.close()}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+          {menuBody}
+        </div>
+      </dialog>
       <div className="work">
         <div className="desk-head">
           <h1 className="title">{title(view)}</h1>
@@ -528,7 +606,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 N("List is up to date");
               }}
             >
-              <RefreshCw size={16} aria-hidden="true" /> Refresh
+              <RefreshCw size={16} aria-hidden="true" /> <span>Refresh</span>
             </button>
           )}
         </div>
@@ -879,7 +957,8 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                           void put(x, true);
                       }}
                     >
-                      <Trash2 size={15} aria-hidden="true" /> Delete
+                      <Trash2 size={15} aria-hidden="true" />{" "}
+                      <span>Delete</span>
                     </button>
                   )}
                 </div>
@@ -997,11 +1076,21 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
           </article>
         ) : (
           <>
-            <div className="tools" onChange={() => D(0)}>
+            <div className="tools" data-open={tools} onChange={() => D(0)}>
               <input
+                type="search"
+                aria-label="Search records"
                 placeholder="Search records"
                 onChange={(ev) => Q(ev.target.value)}
               />
+              <button
+                className="tools-toggle"
+                aria-expanded={tools}
+                onClick={() => T(!tools)}
+              >
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                Filters{filters > 0 && " (" + filters + ")"}
+              </button>
               {admin && (
                 <Filter values={clubs} label="clubs" value={club} set={U} />
               )}
@@ -1049,7 +1138,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
               </button>
             )}
             {rows.length ? (
-              <p className="desk-count">
+              <p className="desk-count" ref={list}>
                 {rows.length} {rows.length === 1 ? "record" : "records"}
               </p>
             ) : (
@@ -1112,6 +1201,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                         " This UTR is also on a cancelled registration. Check that it was not refunded."}
                     </p>
                   )}
+                  {r.proof && <ProofButton path={r.proof} />}
                   <details>
                     <summary>More details</summary>
                     <Facts
@@ -1294,7 +1384,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
             })}
             {rows.length > 8 && (
               <div className="admin-pages">
-                <button disabled={!page} onClick={() => D(page - 1)}>
+                <button disabled={!page} onClick={() => turn(page - 1)}>
                   Previous
                 </button>
                 <span>
@@ -1302,7 +1392,7 @@ export function Desk({ role, tab }: { role: string; tab: string }) {
                 </span>
                 <button
                   disabled={(page + 1) * 8 >= rows.length}
-                  onClick={() => D(page + 1)}
+                  onClick={() => turn(page + 1)}
                 >
                   Next
                 </button>

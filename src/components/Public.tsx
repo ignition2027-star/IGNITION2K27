@@ -37,6 +37,7 @@ import type { Contest } from "../data/demo";
 import { available, registrationLabel, minTeam } from "./availability";
 import { options } from "./formUtils";
 import { Associations, ClubCards, ClubMark } from "./Associations";
+import { Panelists } from "./Panelists";
 import { RuleBook } from "./RuleBook";
 import { ruleBookUrl } from "./ruleBookStorage";
 import {
@@ -531,6 +532,7 @@ export function Public({ path }: { path: string }) {
           </button>
         </div>
         {notices(e.id)}
+        {e.id === "unscripted" && <Panelists />}
         <div className="event-info">
           <div>
             {sections
