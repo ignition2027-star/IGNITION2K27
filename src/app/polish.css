@@ -298,7 +298,7 @@
   gap: 12px 22px;
   margin-top: 6px;
 }
-.ev-feature-actions > a,
+.ev-feature-actions > a:not(.button),
 .see-all,
 .lost-actions > a:not(.button) {
   color: var(--gold);

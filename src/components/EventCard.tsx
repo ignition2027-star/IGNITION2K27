@@ -1,4 +1,3 @@
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -55,15 +54,6 @@ function Cover({ e, eager }: { e: Contest; eager?: boolean }) {
   );
 }
 
-function useRegister(e: Contest) {
-  const { update } = useFest(),
-    router = useRouter();
-  return () => {
-    update({ cart: [e.id] });
-    router.push("/checkout");
-  };
-}
-
 /** One event in a list. The status shows only after the live data arrives. */
 export function EventCard({
   e,
@@ -75,8 +65,7 @@ export function EventCard({
   eager?: boolean;
 }) {
   const { m } = useFest(),
-    live = useLive(),
-    register = useRegister(e);
+    live = useLive();
   const state = registrationLabel(e, m),
     open = live && state === "Open";
   return (
@@ -108,9 +97,10 @@ export function EventCard({
       </Link>
       <RuleBook event={e} />
       {open && (
-        <button className="button ev-go" onClick={register}>
+        // Students read the details and rules before they start registering.
+        <Link className="button ev-go" href={"/events/" + e.id}>
           Register now <ArrowUpRight size={18} aria-hidden="true" />
-        </button>
+        </Link>
       )}
     </li>
   );
@@ -118,7 +108,6 @@ export function EventCard({
 
 /** The large panel on the home page when one event is taking registrations. */
 export function EventFeature({ e, club }: { e: Contest; club?: string }) {
-  const register = useRegister(e);
   return (
     <div className="ev-feature">
       <Link className="ev-cover" href={"/events/" + e.id} aria-label={e.name}>
@@ -152,9 +141,9 @@ export function EventFeature({ e, club }: { e: Contest; club?: string }) {
         </div>
         <div className="ev-feature-actions">
           <RuleBook event={e} />
-          <button className="button ev-go" onClick={register}>
+          <Link className="button ev-go" href={"/events/" + e.id}>
             Register now <ArrowUpRight size={20} aria-hidden="true" />
-          </button>
+          </Link>
           <Link href={"/events/" + e.id}>View details</Link>
         </div>
       </div>
